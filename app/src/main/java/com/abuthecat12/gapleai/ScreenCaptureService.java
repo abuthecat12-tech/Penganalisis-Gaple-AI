@@ -55,7 +55,7 @@ public class ScreenCaptureService extends Service {
         Image image=null;
         try{
             image=src.acquireLatestImage();if(image==null)return;
-            long now=System.currentTimeMillis();if(now-lastFrame<2500)return;lastFrame=now;
+            long now=System.currentTimeMillis();if(now-lastFrame<8000)return;lastFrame=now;
             Image.Plane p=image.getPlanes()[0];ByteBuffer b=p.getBuffer();
             int w=image.getWidth(),h=image.getHeight(),pixel=p.getPixelStride(),row=p.getRowStride();
             Bitmap padded=Bitmap.createBitmap(row/pixel,h,Bitmap.Config.ARGB_8888);
