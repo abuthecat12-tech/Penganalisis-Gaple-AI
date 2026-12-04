@@ -47,7 +47,8 @@ async function assistantReply(body){
 
 const server=http.createServer(async(req,res)=>{
   if(req.method==='OPTIONS'){res.writeHead(204,headers);res.end();return}
-  if(req.method==='POST'&&req.url==='/api/public/assistant'){try{const body=await readBody(req);send(res,200,await assistantReply(body));}catch(e){send(res,500,{error:e.message||'Asisten gagal menjawab.'});}return;}\n  const mode=req.url==='/api/public/screen'?'screen':req.url==='/api/public/scan'?'hand':null;
+  if(req.method==='POST'&&req.url==='/api/public/assistant'){try{const body=await readBody(req);send(res,200,await assistantReply(body));}catch(e){send(res,500,{error:e.message||'Asisten gagal menjawab.'});}return;}
+  const mode=req.url==='/api/public/screen'?'screen':req.url==='/api/public/scan'?'hand':null;
   if(req.method!=='POST'||!mode){send(res,404,{error:'Endpoint tidak ditemukan.'});return}
   try{
     const body=await readBody(req),image=body.image;
