@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: penganalisis-gaple-ai
+    runtime: node
+    plan: free
+    branch: android-app-foundation
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: FREELLMAPI_BASE_URL
+        sync: false
+      - key: FREELLMAPI_API_KEY
+        sync: false
