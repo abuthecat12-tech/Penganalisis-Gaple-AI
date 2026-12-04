@@ -81,10 +81,10 @@ public class MainActivity extends Activity {
         recognizer.setRecognitionListener(new RecognitionListener(){
             public void onReadyForSpeech(Bundle b){listening=true;js("window.onNativeVoiceState && window.onNativeVoiceState(true)");}
             public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){}
-            public void onEndOfSpeech(){if(listening)restartVoice();}
+            public void onEndOfSpeech(){}
             public void onError(int e){if(listening&&e!=SpeechRecognizer.ERROR_CLIENT){restartVoice();}else js("window.onNativeVoiceState && window.onNativeVoiceState(false)");}
             public void onResults(Bundle b){deliver(b);if(listening)restartVoice();}
-            public void onPartialResults(Bundle b){deliver(b);}
+            public void onPartialResults(Bundle b){}
             public void onEvent(int e,Bundle b){}
         });restartVoice();
     }
