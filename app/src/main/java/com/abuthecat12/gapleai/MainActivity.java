@@ -12,6 +12,12 @@ import android.speech.*;
 import android.speech.tts.TextToSpeech;
 import android.webkit.*;
 import android.widget.Toast;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -50,6 +56,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void startScreenCapture(){runOnUiThread(()->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),SCREEN_PERMISSION);});}
         @JavascriptInterface public void stopScreenCapture(){runOnUiThread(()->stopService(new Intent(MainActivity.this,ScreenCaptureService.class).setAction(ScreenCaptureService.ACTION_STOP)));}
         @JavascriptInterface public void speak(String text){runOnUiThread(()->{if(tts!=null){tts.stop();tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"gaple-tts");}});}
+        @JavascriptInterface public void analyzeFrame(String base64){
+            new Thread(()->{
+                HttpURLConnection conn=null;
+                try{
+                    URL url=new URL("http://127.0.0.1:8081/api/public/scan");
+                    conn=(HttpURLConnection)url.openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(12000);conn.setReadTimeout(60000);conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");
+                    String body=new JSONObject().put("image","data:image/jpeg;base64,"+base64).toString();
+                    try(OutputStream os=conn.getOutputStream()){os.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+                    int status=conn.getResponseCode();java.io.InputStream stream=status>=200&&status<300?conn.getInputStream():conn.getErrorStream();
+                    StringBuilder out=new StringBuilder();try(BufferedReader br=new BufferedReader(new InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8))){String line;while((line=br.readLine())!=null)out.append(line);}
+                    String payload=out.toString();runOnUiThread(()->js("window.onNativeAnalysisResult && window.onNativeAnalysisResult("+JSONObject.quote(payload)+")"));
+                }catch(Exception e){String msg=e.getMessage()==null?"Backend lokal tidak aktif":e.getMessage();runOnUiThread(()->js("window.onNativeAnalysisError && window.onNativeAnalysisError("+JSONObject.quote(msg)+")"));}
+                finally{if(conn!=null)conn.disconnect();}
+            }).start();
+        }
         @JavascriptInterface public void startVoice(){runOnUiThread(()->beginVoice());}
         @JavascriptInterface public void stopVoice(){runOnUiThread(()->{listening=false;if(recognizer!=null)recognizer.stopListening();});}
     }
