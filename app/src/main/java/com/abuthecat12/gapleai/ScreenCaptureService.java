@@ -7,6 +7,7 @@ import android.hardware.display.*;
 import android.media.*;
 import android.media.projection.*;
 import android.os.*;
+import android.util.DisplayMetrics;
 import java.io.*;
 import java.nio.ByteBuffer;
 
