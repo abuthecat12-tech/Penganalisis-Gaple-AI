@@ -6,7 +6,7 @@ function loadEnv(){
   try{for(const line of fs.readFileSync(path.resolve('.env'),'utf8').split(/\r?\n/)){const m=line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].replace(/^['"]|['"]$/g,'')}}catch{}
 }
 loadEnv();
-const PORT=Number(process.env.GAPLE_PORT||8081);
+const PORT=Number(process.env.PORT||process.env.GAPLE_PORT||8081);
 const API=(process.env.FREELLMAPI_BASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.FREELLMAPI_API_KEY||'';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
