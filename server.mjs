@@ -7,7 +7,7 @@ function loadEnv(){
 }
 loadEnv();
 const PORT=Number(process.env.GAPLE_PORT||8081);
-const API=process.env.FREELLMAPI_BASE_URL||'http://127.0.0.1:3001';
+const API=(process.env.FREELLMAPI_BASE_URL||'').replace(/\\/$/,'');
 const KEY=process.env.FREELLMAPI_API_KEY||'';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 const send=(res,status,data)=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
@@ -56,4 +56,4 @@ const server=http.createServer(async(req,res)=>{
     const result=await analyze(image,mode);send(res,200,result);
   }catch(e){send(res,500,{error:e.message||'Analisis gagal.'})}
 });
-server.listen(PORT,'127.0.0.1',()=>console.log('Penganalisis Gaple AI aktif: http://127.0.0.1:'+PORT));
+server.listen(PORT,'0.0.0.0',()=>console.log('Penganalisis Gaple AI aktif pada port '+PORT));
