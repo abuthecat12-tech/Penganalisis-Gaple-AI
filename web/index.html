@@ -1,4 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>
+#assistantFab{position:fixed;right:16px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:80;width:58px;height:58px;border:0;border-radius:50%;background:#176b49;color:white;font-weight:800;font-size:15px;box-shadow:0 5px 20px #0005}
+#assistantPanel{display:none;position:fixed;z-index:79;inset:auto 10px calc(178px + env(safe-area-inset-bottom,0px));max-height:65vh;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #0005;padding:12px;flex-direction:column;gap:8px}
+#assistantPanel.open{display:flex}#assistantHead{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+#assistantMessages{overflow:auto;min-height:90px;max-height:38vh;display:flex;flex-direction:column;gap:7px}
+.assistantMsg{padding:9px 11px;border-radius:12px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere;max-width:94%}.assistantMsg.me{align-self:flex-end;background:var(--acc);color:white}
+#assistantCompose{display:flex;gap:6px}#assistantInput{min-width:0;flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+#assistantCompose button,#assistantHead button{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--acc);color:white}
+</style></head><body>
 <title>Penganalisis Gaple Suara Cepat — Akurat</title>
 <meta name="claude:viewport-fit-sides" content="cover"><meta name="theme-color" content="#1b6b49"><meta name="description" content="Penganalisis gaple 2–4 pemain dengan rekomendasi langkah, pencatatan papan, dan kontrol suara."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Penganalisis Gaple">
 <style>
@@ -408,7 +416,7 @@ window.onNativeAnalysisResult=raw=>{
  SHB=false;if(tab===2)render()
 };
 window.onNativeAnalysisError=msg=>{SHB=false;LS='Analisis gagal: '+String(msg||'Pastikan server AI lokal berjalan di port 8081.');if(tab===2)render()};
-window.onNativeVoiceText=txt=>{const result=boardVoice(String(txt||''));SCAN='Terdengar: “'+esc(txt)+'”. '+esc(result);if(tab===1)render();else render()};
+window.onNativeVoiceText=txt=>{assistantSend(String(txt||''),true,false)};
 window.onNativeVoiceState=active=>{if(!active&&REC&&REC.native){REC=null;if(tab===0||tab===1)SCAN=SCAN||'Mikrofon berhenti.';render()}};
 window.onNativeVoiceError=msg=>{REC=null;SCAN=String(msg||'Mode suara gagal.');render()};
 async function readFrame(){if(!SH||SHB||!SH.v||!SH.v.videoWidth)return;SHB=true;
@@ -456,4 +464,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
 render();
 </script>
 
-</body></html>
+<div id="assistantPanel" aria-live="polite"><div id="assistantHead"><span>Asisten Live Gaple</span><button type="button" id="assistantClose">Tutup</button></div><div id="assistantMessages"><div class="assistantMsg">Halo! Saya siap mendampingi permainanmu. Aktifkan berbagi layar agar saya bisa memahami kondisi papan.</div></div><div id="assistantCompose"><input id="assistantInput" placeholder="Tanya tentang langkah berikutnya…"><button type="button" id="assistantSend">Kirim</button><button type="button" id="assistantTalk">🎙</button></div><small id="assistantStatus">Suara dan analisis AI memerlukan izin serta backend aktif.</small></div><button id="assistantFab" type="button" aria-label="Buka Asisten Live">AI</button><script>
+const assistantHistory=[];
+function assistantContext(){const d=derive();return {players:S.np,team:S.team,hand:(S.hand||[]).map(i=>T[i]),played:(S.log||[]).map(m=>m.pass?{player:NAMES[m.p],pass:true}:{player:NAMES[m.p],tile:T[m.t],side:m.s}),left:d.L,right:d.R,nextPlayer:NAMES[d.turn],screenActive:!!(SH&&SH.mode==='screen'),simulationSamples:SIM_N};}
+function assistantBubble(text,me){const box=document.createElement('div');box.className='assistantMsg'+(me?' me':'');box.textContent=text;document.getElementById('assistantMessages').appendChild(box);document.getElementById('assistantMessages').scrollTop=999999;}
+async function assistantSend(message,voiceReply=false,proactive=false){message=String(message||'').trim();if(!message)return;if(!proactive)assistantBubble(message,true);const status=document.getElementById('assistantStatus');status.textContent='Asisten sedang berpikir…';assistantHistory.push({role:'user',content:message});try{const r=await fetch('http://127.0.0.1:8081/api/public/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,context:assistantContext(),history:assistantHistory.slice(-8,-1)})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Server AI tidak merespons.');const answer=String(data.answer||'Belum ada jawaban.');assistantHistory.push({role:'assistant',content:answer});assistantBubble(answer,false);status.textContent='Asisten siap.';if((voiceReply||proactive)&&window.AndroidBridge)AndroidBridge.speak(answer);}catch(e){status.textContent='Gagal: '+e.message;assistantBubble('Maaf, saya belum bisa menjawab. '+e.message,false);}}
+document.getElementById('assistantFab').addEventListener('click',()=>document.getElementById('assistantPanel').classList.toggle('open'));
+document.getElementById('assistantClose').addEventListener('click',()=>document.getElementById('assistantPanel').classList.remove('open'));
+document.getElementById('assistantSend').addEventListener('click',()=>{const x=document.getElementById('assistantInput');assistantSend(x.value,false);x.value='';});
+document.getElementById('assistantInput').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('assistantSend').click();});
+document.getElementById('assistantTalk').addEventListener('click',()=>{document.getElementById('assistantPanel').classList.add('open');if(window.AndroidBridge)AndroidBridge.startVoice();else mic();document.getElementById('assistantStatus').textContent='Silakan bicara…';});
+window.openAssistantPanel=()=>document.getElementById('assistantPanel').classList.add('open');
+</script></body></html>
