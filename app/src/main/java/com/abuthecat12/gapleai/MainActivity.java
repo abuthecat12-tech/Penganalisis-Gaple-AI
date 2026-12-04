@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private boolean screenCaptureRequested=false;
 
     public static void sendScreenFrame(String base64){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenFrame && window.onNativeScreenFrame('"+base64+"')",null);});}
-    public static void notifyScreenState(boolean active){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenState && window.onNativeScreenState("+active+")",null);});}
+    public static void notifyScreenState(boolean active){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{a.screenCaptureRequested=active;if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenState && window.onNativeScreenState("+active+")",null);});}
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);instance=this;
