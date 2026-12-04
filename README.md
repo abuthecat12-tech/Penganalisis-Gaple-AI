@@ -34,3 +34,11 @@ Kunci API hanya dibaca backend dari file `.env`; kunci tidak ditanam di APK. Jan
 - Pengenalan kartu dari gambar dapat keliru, terutama jika kartu kecil, tertutup, miring, atau resolusinya rendah. Selalu periksa hasil di tab Papan sebelum mengandalkannya.
 - Perkiraan menang dari simulasi adalah estimasi berdasarkan catatan permainan, bukan jaminan hasil.
 - Mode suara bergantung pada layanan pengenalan suara yang tersedia di perangkat.
+
+
+## Asisten Live (pembaruan)
+- Panel percakapan AI di aplikasi: ketuk tombol AI, lalu ketik atau gunakan mikrofon.
+- Ucapan Bahasa Indonesia diteruskan ke endpoint `/api/public/assistant`; jawaban dapat dibacakan dengan Text-to-Speech.
+- Saat langkah baru terdeteksi dengan cukup yakin dan giliran pengguna tiba, asisten dapat memberi saran proaktif.
+- Dengan izin overlay Android, gelembung `AI` dapat tampil di atas aplikasi lain. Ketuk gelembung untuk kembali ke panel asisten.
+- Percakapan dan saran AI memerlukan FreeLLMAPI aktif serta `node server.mjs` di Termux. Gelembung overlay adalah pintasan; tangkap layar tetap memerlukan izin MediaProjection.
