@@ -7,7 +7,7 @@ function loadEnv(){
 }
 loadEnv();
 const PORT=Number(process.env.GAPLE_PORT||8081);
-const API=(process.env.FREELLMAPI_BASE_URL||'').replace(/\\/$/,'');
+const API=(process.env.FREELLMAPI_BASE_URL||'').replace(/\/$/,'');
 const KEY=process.env.FREELLMAPI_API_KEY||'';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 const send=(res,status,data)=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};
