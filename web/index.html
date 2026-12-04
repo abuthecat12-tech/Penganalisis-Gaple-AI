@@ -397,10 +397,13 @@ window.onNativeAnalysisResult=raw=>{
  try{
   const out=JSON.parse(raw||'{}'),seen=[];
   for(const t of(out&&out.tiles)||[]){const a=Math.min(+t[0],+t[1]),b=Math.max(+t[0],+t[1]),i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0&&!seen.includes(i))seen.push(i)}
-  let fresh=seen.filter(i=>!derive().played.has(i)),add=[],go=true,guard=0;
-  while(fresh.length&&go&&guard++<14){go=false;for(const i of fresh){const D=derive(),sd=sides(i,D);if(!sd.length||(D.L===null&&fresh.length>1))continue;const p=currentActor(D),own=S.hand.includes(i)?0:(p===0?-1:p);if(own!==p)continue;S.log.push({p,t:i,s:sd[0]});add.push(T[i].join('|'));fresh=fresh.filter(x=>x!==i);go=true;break}}
-  actor=null;if(add.length){save();LS='Terbaca di layar: '+add.join(', ')+'. Periksa catatan papan untuk memastikan urutannya.';const D=derive();if(currentActor(D)===0)LS+=' '+voiceSuggestion(false)}
-  else LS=fresh.length?'Ada kartu yang terlihat tetapi urutan/pemainnya belum pasti. Periksa papan manual.':'Belum ada langkah baru yang bisa dipastikan.';
+  const fresh=seen.filter(i=>!derive().played.has(i));
+  if(fresh.length===1){
+   const D=derive(),sd=sides(fresh[0],D),p=currentActor(D),own=S.hand.includes(fresh[0])?0:(p===0?-1:p);
+   if(sd.length===1&&own===p){S.log.push({p,t:fresh[0],s:sd[0]});actor=null;save();LS='Langkah baru terdeteksi: '+T[fresh[0]].join('|')+'. Giliran '+NAMES[p]+' dicatat. Periksa tab Papan.';if(currentActor(derive())===0)LS+=' '+voiceSuggestion(false)}
+   else LS='Kartu baru terdeteksi, tetapi sisi/pemainnya belum pasti. Catat manual di tab Papan agar urutan tidak keliru.';
+  }else if(fresh.length>1)LS='Terdeteksi '+fresh.length+' kartu yang belum tercatat. AI tidak mencatat otomatis karena urutan giliran belum bisa dipastikan. Periksa tab Papan.';
+  else LS='Belum ada langkah baru yang bisa dipastikan.';
  }catch(e){LS='Hasil AI tidak dapat dibaca. Coba ulangi.'}
  SHB=false;if(tab===2)render()
 };
