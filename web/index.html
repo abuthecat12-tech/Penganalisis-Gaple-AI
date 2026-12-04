@@ -413,7 +413,7 @@ window.onNativeAnalysisResult=raw=>{
   }else if(fresh.length>1)LS='Terdeteksi '+fresh.length+' kartu yang belum tercatat. AI tidak mencatat otomatis karena urutan giliran belum bisa dipastikan. Periksa tab Papan.';
   else LS='Belum ada langkah baru yang bisa dipastikan.';if(fresh.length===1&&currentActor(derive())===0)assistantSend('Papan baru saja berubah. Berikan saran langkah terbaik untuk giliran saya dan jelaskan alasannya secara singkat.',false,true);
  }catch(e){LS='Hasil AI tidak dapat dibaca. Coba ulangi.'}
- SHB=false;if(tab===2)render()
+ assistantContext();SHB=false;if(tab===2)render()
 };
 window.onNativeAnalysisError=msg=>{SHB=false;LS='Analisis gagal: '+String(msg||'Pastikan server AI lokal berjalan di port 8081.');if(tab===2)render()};
 window.onNativeVoiceText=txt=>{assistantSend(String(txt||''),true,false)};
