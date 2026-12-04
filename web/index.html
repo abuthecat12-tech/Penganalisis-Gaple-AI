@@ -1,0 +1,432 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Penganalisis Gaple Suara Cepat — Akurat</title>
+<meta name="claude:viewport-fit-sides" content="cover"><meta name="theme-color" content="#1b6b49"><meta name="description" content="Penganalisis gaple 2–4 pemain dengan rekomendasi langkah, pencatatan papan, dan kontrol suara."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Penganalisis Gaple">
+<style>
+:root{--bg:#e4ece3;--card:#f7faf5;--ink:#14291f;--mut:#58695f;--acc:#1b6b49;--brass:#a8741a;--bad:#b3402f;--line:#c5d3c6;--tile:#fbf6e6;--tink:#1a1a17}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e2a20;--card:#143527;--ink:#ecf0e4;--mut:#9db3a4;--acc:#5fd09a;--brass:#e0b04e;--bad:#ef7a64;--line:#24503b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e2a20;--card:#143527;--ink:#ecf0e4;--mut:#9db3a4;--acc:#5fd09a;--brass:#e0b04e;--bad:#ef7a64;--line:#24503b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Trebuchet MS",system-ui,sans-serif;padding-block:0 160px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 22px Georgia,serif;margin:16px 0 2px}h2{font:700 17px Georgia,serif;margin:18px 0 6px}
+h3{font:700 14px "Trebuchet MS",system-ui,sans-serif;color:var(--mut);margin:14px 0 6px}
+.mut{color:var(--mut);margin:4px 0 10px}small{display:block;font-size:11px;color:var(--mut)}
+header{display:flex;justify-content:space-between;align-items:flex-end}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.t{display:block;width:100%;background:var(--tile);color:var(--tink);border:2px solid #cdbf98;border-radius:8px;padding:7px 7px 3px;font:700 17px Georgia,serif;cursor:pointer}
+.pp{display:flex;align-items:center;justify-content:space-between}
+.pp i{width:2px;height:18px;background:#8f8566;margin:0 3px}
+.t small{text-align:center;font:600 11px system-ui,sans-serif;color:#6b6350;margin-top:3px;min-height:14px}
+.t.sel,.t.best{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.seg button,.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 4px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}.seg button.on small{color:var(--bg)}
+.row{display:flex;gap:8px;margin:12px 0}.btn{flex:1;padding:11px}.btn.ghost{background:none}.btn:disabled{opacity:.4}
+.board{display:flex;align-items:center;justify-content:space-around;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.end{font:700 34px Georgia,serif;color:var(--brass);text-align:center;line-height:1}
+.pill{font:600 13px system-ui;background:var(--brass);color:#fff;border-radius:99px;padding:1px 9px;vertical-align:middle}
+.warn{background:var(--card);border-left:4px solid var(--bad);padding:10px 12px;border-radius:6px;margin:8px 0}
+.ok{background:var(--card);border-left:4px solid var(--brass);padding:10px 12px;border-radius:6px;margin:8px 0}
+.tbl{width:100%;border-collapse:collapse;text-align:center;font-size:13px}.tbl th{font-weight:600;color:var(--mut)}
+.tbl td,.tbl th{padding:6px 2px;border-bottom:1px solid var(--line)}.tbl td.l,.tbl th.l{text-align:left}
+.void{color:var(--bad);font-weight:700}
+.btn.big{width:100%;margin:6px 0;padding:13px;font-weight:600;background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.t.dim{opacity:.3;cursor:default}.t:focus-visible,.btn:focus-visible,.seg button:focus-visible,nav button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}.btn,.seg button,.t,nav button{touch-action:manipulation}.ok,.warn{overflow-wrap:anywhere}button{ -webkit-tap-highlight-color:transparent }
+.t.pick{outline:3px solid var(--ink);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:8px;align-items:center;background:var(--card);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));box-shadow:0 -4px 12px rgba(0,0,0,.15)}
+.bar span{font:700 20px Georgia,serif;padding-right:4px}.bar .btn{padding:10px 4px;font-size:13px;line-height:1.2}.bar .btn.ghost{flex:none;padding:10px 14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+nav button{border:0;background:none;color:var(--mut);padding:13px 4px;font:600 15px "Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.why{margin:6px 0 0;padding-left:18px}.why li{margin:2px 0}.log{margin:4px 0;padding-left:22px;font-size:13px;color:var(--mut)}.tbl small{font-size:10px}
+.g7{grid-template-columns:repeat(7,1fr);gap:5px}.g7 .t{padding:6px 2px 4px;font-size:15px}.g7 .t small{display:none}.g7 .pp{flex-direction:column}.g7 .pp i{width:16px;height:2px;margin:3px 0}.g7 .t:not(.sel){opacity:.75}.g7 .t:disabled{opacity:.25}
+.btn.rec{background:var(--bad);color:#fff;border-color:var(--bad)}
+.sum{cursor:pointer;font-weight:600;color:var(--mut);padding:6px 0}
+</style>
+<header><div><h1>Penganalisis Gaple</h1><small>Suara cepat · 2–4 pemain · saran berbasis simulasi</small></div><div style="display:flex;gap:6px"><button class="btn ghost" style="flex:none;padding:6px 10px" data-act="reset" id="rs">Ulang</button></div></header>
+<main id="app"></main>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" hidden>
+<nav><button data-act="tab" data-i="0">Tangan</button><button data-act="tab" data-i="1">Papan</button><button data-act="tab" data-i="2">Hubung</button></nav>
+<script>
+const T=[];for(let a=0;a<7;a++)for(let b=a;b<7;b++)T.push([a,b]);
+const NM={2:['Saya','Lawan'],3:['Saya','Kiri','Kanan'],4:['Saya','Kiri','Depan','Kanan']};
+let NAMES=NM[4],OPP=[1,2,3],SCAN='';
+let S={hand:[],log:[],np:4,team:false},actor=null,arm=false,sel=null;
+try{
+ const x=JSON.parse(localStorage.getItem('gaple')||'null');
+ if(x&&Array.isArray(x.hand)&&Array.isArray(x.log)&&[2,3,4].includes(x.np||4)&&x.hand.every(i=>Number.isInteger(i)&&i>=0&&i<T.length)&&new Set(x.hand).size===x.hand.length&&x.log.every(m=>m&&Number.isInteger(m.p)&&m.p>=0&&m.p<(x.np||4)&&(m.pass===1||m.pass===true||(Number.isInteger(m.t)&&m.t>=0&&m.t<T.length&&(m.s==='L'||m.s==='R'))))&&new Set(x.log.filter(m=>!m.pass).map(m=>m.t)).size===x.log.filter(m=>!m.pass).length)S=x;
+}catch(e){try{localStorage.removeItem('gaple')}catch(_){}}
+S.np=[2,3,4].includes(S.np)?S.np:4;S.hand=[...new Set(S.hand)].filter(i=>Number.isInteger(i)&&i>=0&&i<T.length).slice(0,7);S.team=!!S.team&&S.np===4;
+function setNp(){NAMES=NM[S.np];OPP=NAMES.map((_,i)=>i).slice(1)}setNp();
+let CK='',CS=null,CM={};let SIM_N=1000;let tab=S.hand.length===7?1:0;
+const save=()=>{try{localStorage.setItem('gaple',JSON.stringify(S))}catch(e){}syncOut()};
+const pct=x=>Math.round(x*100);
+const pips=h=>h.reduce((q,i)=>q+T[i][0]+T[i][1],0);
+const has=(i,x)=>T[i][0]===x||T[i][1]===x;
+const ally=(p,q)=>S.team?p%2===q%2:p===q;
+
+function derive(){
+ let L=null,R=null;const played=new Set(),cnt=NAMES.map(()=>0),vd=NAMES.map(()=>new Set());let turn=0;
+ for(const m of S.log){
+  if(m.pass){vd[m.p].add(L);vd[m.p].add(R)}
+  else{const[a,b]=T[m.t];played.add(m.t);cnt[m.p]++;
+   if(L===null){L=a;R=b}else if(m.s==='L')L=a===L?b:a;else R=a===R?b:a}
+  turn=(m.p+1)%S.np}
+ return{L,R,played,cnt,vd,turn}}
+function currentActor(D){return S.log.length===0?(actor??D.turn):D.turn}
+function sides(i,D){const[a,b]=T[i];if(D.L===null)return['L'];const s=[],mL=a===D.L||b===D.L,mR=a===D.R||b===D.R;
+ if(mL)s.push('L');if(mR&&!(mL&&D.L===D.R))s.push('R');return s}
+const unseen=D=>T.map((_,i)=>i).filter(i=>!S.hand.includes(i)&&!D.played.has(i));
+const mine=D=>S.hand.filter(i=>!D.played.has(i));
+
+/* Sampling kartu lawan yang konsisten dengan semua pass yang tercatat */
+function sim(D,N=1500){
+ const un=unseen(D),caps=[0,...OPP.map(p=>7-D.cnt[p])];caps[S.np]=un.length-caps.reduce((x,y)=>x+y,0);
+ const allow=un.map(i=>{const[a,b]=T[i];return[...OPP.filter(p=>!D.vd[p].has(a)&&!D.vd[p].has(b)),S.np]});
+ const out=[];let tries=0;
+ while(out.length<N&&tries<N*8){tries++;
+  const c=caps.slice(),own=[],key=allow.map(a=>a.length+Math.random()*.99);let ok=true;
+  const ord=un.map((_,k)=>k).sort((x,y)=>key[x]-key[y]);
+  for(const k of ord){const al=allow[k].filter(p=>c[p]>0);if(!al.length){ok=false;break}
+   let tot=0;for(const p of al)tot+=c[p];let r=Math.random()*tot,ch=al[0];
+   for(const p of al){r-=c[p];if(r<=0){ch=p;break}}own[k]=ch;c[ch]--}
+  if(!ok)continue;
+  const m=new Array(S.np+1).fill(0);un.forEach((i,k)=>{m[own[k]]|=(1<<T[i][0])|(1<<T[i][1])});out.push({own,m})}
+ return{un,out}}
+
+/* Kebijakan pemain dalam simulasi: lebih cerdas dari sekadar "buang titik terbesar".
+   Mempertimbangkan: balak, beban titik, kelanjutan kartu sendiri, mengunci lawan berikutnya
+   (pakai info pass), dan tidak mengunci kawan di mode berpasangan. */
+function choose(H,p,L,R,vm){
+ let best=-1,bside='L',bs=-1e9;const nx=(p+1)%S.np;
+ for(const i of H){const[x,y]=T[i];
+  const o=[];if(x===L||y===L)o.push('L');if((x===R||y===R)&&!(L===R&&o.length))o.push('R');
+  for(const s of o){let nl=L,nr=R;if(s==='L')nl=x===L?y:x;else nr=x===R?y:x;
+   let cov=0;for(const j of H)if(j!==i&&(has(j,nl)||has(j,nr)))cov++;
+   const blk=(vm[nx]>>nl&1)&&(vm[nx]>>nr&1);
+   let dm=0;for(const j of H)if(j!==i)dm|=(1<<T[j][0])|(1<<T[j][1]);let dv=0;for(let z=0;z<7;z++)dv+=dm>>z&1;
+   const sc=(x+y)*.5+(x===y?3:0)+cov*1.6+dv*.9+(blk?(ally(p,nx)?-4:5):0)+(6-(x+y)/2)*.001;
+   if(sc>bs){bs=sc;best=i;bside=s}}}
+ return[best,bside]}
+
+let MYP=0;
+function play(t,s,rest,o,un,D){
+ const[a,b]=T[t],H=[rest.slice()];for(let p=1;p<S.np;p++)H.push([]);
+ un.forEach((i,k)=>{const p=o.own[k];if(p>=1&&p<S.np)H[p].push(i)});
+ const vm=D.vd.map(v=>{let q=0;for(const x of v)if(x!==null)q|=1<<x;return q});
+ let L=D.L,R=D.R;if(L===null){L=a;R=b}else if(s==='L')L=a===L?b:a;else R=a===R?b:a;
+ let p=1%S.np,pass=0;
+ for(let g=0;g<80;g++){
+  const[best,bside]=choose(H[p],p,L,R,vm);
+  if(best<0){if(!p)MYP++;vm[p]|=(1<<L)|(1<<R);if(++pass>=S.np)break}
+  else{pass=0;const[x,y]=T[best];if(bside==='L')L=x===L?y:x;else R=x===R?y:x;H[p].splice(H[p].indexOf(best),1);
+   if(!H[p].length)return ally(p,0)?1:0}
+  p=(p+1)%S.np}
+ // papan terkunci: total titik terkecil menang
+ if(S.team){const us=pips(H[0])+pips(H[2]),th=pips(H[1])+pips(H[3]);return us<th?1:us===th?.5:0}
+ const m=pips(H[0]),mn=Math.min(...H.slice(1).map(pips));return m<mn?1:m===mn?.5:0}
+
+function moves(D,sm){
+ const res=[],hand=mine(D),n=sm.out.length;
+ const opts=[];for(const t of hand)for(const s of sides(t,D))opts.push([t,s]);
+ const K=Math.min(n,Math.max(150,Math.floor(9000/Math.max(1,opts.length)))),smp=sm.out.slice(0,K);
+ const nx=1%S.np;
+ for(const[t,s]of opts){const[a,b]=T[t];
+  let nl=D.L,nr=D.R;if(D.L===null){nl=a;nr=b}else if(s==='L')nl=a===D.L?b:a;else nr=a===D.R?b:a;
+  const rest=hand.filter(x=>x!==t);
+  if(!rest.length){res.push({t,s,wr:1,ci:0,win:1,score:99,nl,nr,nb:1,cov:0,left:0,why:['Kartu terakhir kamu — langsung menang.']});continue}
+  const mk=(1<<nl)|(1<<nr),cov=rest.filter(x=>has(x,nl)||has(x,nr)).length;
+  let w=0;MYP=0;for(const o of smp)w+=play(t,s,rest,o,sm.un,D);const mp=MYP/K;
+  const wr=w/K,ci=1.96*Math.sqrt(Math.max(wr*(1-wr),.01)/K);
+  const nb=sm.out.filter(o=>!(o.m[nx]&mk)).length/n,left=pips(rest);
+  const ctl=[nl,nr].map(x=>rest.filter(i=>has(i,x)).length);
+  const why=[];if(mp>=.8)why.push(`Risiko kamu pass nanti: rata-rata ${mp.toFixed(1)} kali.`);else if(mp<.4)why.push(`Kecil kemungkinan kamu pass nanti (${mp.toFixed(1)} kali).`);if(opts.length===1)why.push('Satu-satunya kartu yang bisa dipasang.');
+  if(a===b)why.push(`Membuang balak ${a}|${a} — balak paling susah dikeluarkan nanti.`);
+  if(nb>=.5)why.push(S.team&&nx===2?`Hati-hati: kawan (Depan) ${pct(nb)}% bisa pass.`:`${NAMES[nx]} kemungkinan pass ${pct(nb)}%.`);
+  if(cov>=Math.ceil(rest.length/2))why.push(`Masih ada ${cov} kartu kamu yang nyambung ke ujung ${nl}/${nr}.`);
+  else if(cov===0)why.push(`Risiko: tidak ada kartu kamu yang nyambung ke ${nl}/${nr}.`);
+  if(Math.max(...ctl)>=2)why.push(`Kamu pegang ${Math.max(...ctl)} angka ${ctl[0]>=ctl[1]?nl:nr} — kontrol ujung.`);
+  if(a+b>=9)why.push(`Mengurangi beban titik (sisa ${left}).`);
+  res.push({t,s,wr,ci,nl,nr,nb,cov,left,mp,score:wr+.006*(cov/rest.length)+.004*nb-.002*Math.min(mp,3)+.0005*((a+b)/12),why})}
+ return res.sort((x,y)=>y.score-x.score)}
+
+const tile=(i,cls,dis,act,lab='',s='',st='')=>`<button class="t ${cls}" aria-label="Kartu ${T[i][0]} lawan ${T[i][1]}${lab?`, ${lab}`:''}" ${dis} data-act="${act}" data-i="${i}" data-s="${s}" style="${st}"><span class="pp"><b>${T[i][0]}</b><i></i><b>${T[i][1]}</b></span><small>${lab}</small></button>`;
+function status(D){
+ const w=D.cnt.findIndex(c=>c===7);
+ if(w>=0)return`<div class="ok">${NAMES[w]}${S.team?(ally(w,0)?' (tim kamu)':' (tim lawan)'):''} menang: kartunya habis.</div>`;
+ const l=S.log.slice(-S.np);if(l.length===S.np&&l.every(m=>m.pass))return`<div class="ok">Papan terkunci. Hitung total titik: yang paling kecil menang. Titik kamu: <b>${pips(mine(D))}</b>.</div>`;return''}
+
+function tabHand(){const n=S.hand.length;return`<div class="row" style="margin:6px 0"><button class="btn big" style="margin:0" data-act="scan" ${busy?'disabled':''}>📷 Foto kartu</button><button class="btn" style="flex:none;padding:11px 14px" data-act="gal" ${busy?'disabled':''}>🖼</button><button class="btn ${REC?'rec':''}" style="flex:none;padding:11px 14px" data-act="mic" ${busy&&!REC?'disabled':''}>${REC?'🔴 Merekam':'🎤 Suara'}</button></div><small>Suara: “enam enam, tiga lima, balak kosong”. Saat bermain, katakan “rekomendasi” untuk mendengar saran, atau “pasang rekomendasi” untuk mencatat langkah saran. Ketuk tombol merah untuk berhenti.</small>${SCAN?`<div class="ok">${SCAN}</div>`:''}
+<h2>Kartu saya <span class="pill">${n}/7</span> ${n?`<span class="mut" style="font-size:13px">· ${pips(S.hand)} titik</span>`:''}</h2>
+<small style="margin-bottom:6px">Pilih 7 kartu. Saat giliranmu, tekan <b>⚡ Pasang rekomendasi</b> untuk langkah tercepat, atau pilih kartu sendiri.</small>
+<div class="grid g7">${T.map((_,i)=>{const on=S.hand.includes(i);return tile(i,on?'sel':'',!on&&n>=7?'disabled':'','tog')}).join('')}</div>
+${n?handProfile():''}
+${n===7?`<div class="row"><button class="btn big" data-act="tab" data-i="1">Sudah benar, mulai</button></div>`:''}
+<h3>Jumlah pemain</h3><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[2,3,4].map(m=>`<button class="${m===S.np?'on':''}" data-act="np" data-i="${m}">${m}</button>`).join('')}</div>
+${S.np===4?`<h3>Mode</h3><div class="seg" style="grid-template-columns:repeat(2,1fr)"><button class="${S.team?'':'on'}" data-act="team" data-i="0">Sendiri-sendiri</button><button class="${S.team?'on':''}" data-act="team" data-i="1">Berpasangan<small>Saya + Depan</small></button></div>`:''}`}
+
+function handProfile(){
+ const c=[0,1,2,3,4,5,6].map(x=>S.hand.filter(i=>has(i,x)).length),db=S.hand.filter(i=>T[i][0]===T[i][1]).length;
+ const strong=c.map((v,x)=>[v,x]).filter(q=>q[0]>=3).map(q=>q[1]),miss=c.map((v,x)=>[v,x]).filter(q=>!q[0]).map(q=>q[1]);
+ return`<div class="ok"><b>Profil tangan</b><table class="tbl" style="margin-top:4px"><tr>${c.map((_,x)=>`<th>${x}</th>`).join('')}</tr><tr>${c.map(v=>`<td style="background:color-mix(in srgb,var(--acc) ${v*14}%,transparent)">${v}</td>`).join('')}</tr></table>
+ <small style="margin-top:4px">${db} balak${db>=3?' (berat — keluarkan cepat)':''}. ${strong.length?`Angka kuat: ${strong.join(', ')}. `:''}${miss.length?`Tidak punya: ${miss.join(', ')} — rawan pass jika ujung ini muncul.`:''}</small></div>`}
+
+function tabBoard(D){
+ if(S.hand.length<7)return`<div class="warn">Pilih 7 kartu dulu di tab <b>Tangan</b>.</div>`;
+ const a=currentActor(D),me=a===0,ck=JSON.stringify([S.hand,S.log,S.np,S.team]);if(ck!==CK){CK=ck;CS=sim(D,SIM_N);CM={}}const sm=CS,n=sm.out.length;
+ if(!n)return`<div class="warn">Ada langkah atau pass yang mustahil. Batalkan langkah terakhir.</div><div class="row"><button class="btn" data-act="undo">Batalkan langkah</button></div>`;
+ const mv=me?(CM[a]||(CM[a]=moves(D,sm))):[],pool=me?mine(D):sm.un,sc={};
+ mv.forEach((m,k)=>sc[m.t+m.s]={k,m});
+ const pr=i=>{const k=sm.un.indexOf(i);return sm.out.reduce((q,o)=>q+(o.own[k]===a),0)/n},P={};
+ if(!me)pool.forEach(i=>{P[i]=pr(i)});
+ const mx=Math.max(.01,...Object.values(P)),sv=mv.filter(m=>!m.win).map(m=>m.score),lo=Math.min(...sv),hi=Math.max(...sv);
+ const heat=(i,s)=>{let x;if(me){const m=sc[i+s].m;x=m.win?1:hi>lo?(m.score-lo)/(hi-lo):1}else x=P[i]/mx;return`background:color-mix(in srgb,var(${me?'--acc':'--brass'}) ${Math.round(x*55)}%,var(--tile))`};
+ const lab=(i,s)=>{if(!me)return pct(P[i])+'%';const x=sc[i+s];return x.m.win?'★ menang':(x.k?'':'★ ')+pct(x.m.wr)+'%'};
+ const info=i=>{const ls=sides(i,D);if(!ls.length)return null;
+  if(me){const s=ls.sort((x,y)=>sc[i+x].k-sc[i+y].k)[0];return{s,k:sc[i+s].k}}
+  return{s:ls[0]}};
+ const grid=`<div class="grid">${pool.map(i=>{const f=info(i);if(!f)return tile(i,'dim','disabled','x');
+  const s=f.s,l=(me&&D.L!==null&&D.L!==D.R?(s==='L'?'Ki ':'Ka '):'')+lab(i,s);
+  return tile(i,(me&&f.k===0?'best ':'')+(sel===i?'pick':''),'','pick',l,s,heat(i,s))}).join('')}</div>`;
+ const can=s=>{const[p,q]=T[sel];return D.L===null||(s==='L'?(p===D.L||q===D.L):(p===D.R||q===D.R))};
+ const sl=s=>{const x=sc[sel+s];return x?` ${x.k===0?'★ ':''}${x.m.win?'menang':pct(x.m.wr)+'%'}`:''};
+ const bar=sel===null?'':`<div class="bar"><span>${T[sel].join('|')}</span>${D.L===null?`<button class="btn" data-act="put" data-s="L">Pasang di papan</button>`:['L','R'].map(s=>`<button class="btn" data-act="put" data-s="${s}" ${can(s)?'':'disabled'}>${s==='L'?'Kiri':'Kanan'} (${s==='L'?D.L:D.R})${sl(s)}</button>`).join('')}<button class="btn ghost" data-act="pick" data-i="${sel}">✕</button></div>`;
+ const b=mv[0];
+ const tip=me&&!b?`<div class="warn">Tidak ada kartu yang cocok di ${D.L}/${D.R}. Kamu harus pass.</div>`:'';
+ const sz=OPP.map(p=>7-D.cnt[p]);
+ const hn=OPP.map(p=>[0,1,2,3,4,5,6].map(x=>sm.out.filter(o=>o.m[p]>>x&1).length/n));
+ const left=[0,1,2,3,4,5,6].map(x=>sm.un.filter(i=>has(i,x)).length);
+ const myc=[0,1,2,3,4,5,6].map(x=>mine(D).filter(i=>has(i,x)).length);
+ const cell=(p,x,v)=>D.vd[p].has(x)?'<td class="void">✕</td>':`<td style="background:color-mix(in srgb,var(--acc) ${Math.round(v*70)}%,transparent)">${pct(v)}</td>`;
+ const dead=D.L!==null?[D.L,D.R].filter((x,k,ar)=>ar.indexOf(x)===k&&left[x]===0&&myc[x]===0):[];
+ const log=S.log.slice().reverse().map(m=>`<li>${NAMES[m.p]} ${m.pass?'<b class="void">pass</b>':'pasang '+T[m.t].join('|')+(m.s?` (${m.s==='L'?'kiri':'kanan'})`:'')}</li>`).join('');
+ return`<div class="board">${D.L===null?'<span class="mut" style="margin:0">Papan kosong. Pemegang 6|6 biasanya mulai.</span>':`<div><div class="end">${D.L}</div><small>kiri · sisa ${left[D.L]+myc[D.L]}</small></div><div><div class="end">${D.R}</div><small>kanan · sisa ${left[D.R]+myc[D.R]}</small></div>`}</div>
+ <div class="row" style="margin-bottom:0"><button class="btn big ${REC?'rec':''}" style="margin:0" data-act="mic" ${busy&&!REC?'disabled':''}>${REC?'🔴 Mendengar… ketuk untuk berhenti':'🎤 Bicara & catat'}</button></div>${SCAN&&tab===1?`<div class="ok">${SCAN}</div>`:''} ${status(D)}${dead.length?`<div class="warn">Angka ${dead.join(' & ')} sudah habis — ujung itu mati.</div>`:''}
+ <div class="seg" style="grid-template-columns:repeat(${S.np},1fr)">${NAMES.map((nm,p)=>`<button class="${p===a?'on':''}" data-act="actor" data-i="${p}">${nm}${S.team&&p===2?' 🤝':''}<small>${7-D.cnt[p]} kartu</small></button>`).join('')}</div>
+ <small style="margin-bottom:6px">Giliran: ${NAMES[D.turn]}. Urutan giliran mengikuti langkah terakhir. Sebelum langkah pertama, pilih pemain yang mulai.</small>
+ ${tip}${me&&b?`<button class="btn big" style="width:100%;margin:8px 0" data-act="quick">⚡ Pasang rekomendasi · ${T[b.t].join('|')} · ${b.s==='L'?'kiri':'kanan'} · ${pct(b.wr)}% ±${pct(b.ci)}%</button>`:''}${grid}${bar}
+  <div class="row"><button class="btn" data-act="pass" ${D.L===null?'disabled':''}>${NAMES[a]} pass</button><button class="btn ghost" data-act="undo" ${S.log.length?'':'disabled'}>Batalkan langkah</button></div>
+ <details><summary class="sum">Peluang lawan punya angka</summary>
+ <table class="tbl"><tr><th class="l"></th>${[0,1,2,3,4,5,6].map(x=>`<th>${x}</th>`).join('')}</tr>
+ ${OPP.map((p,r)=>`<tr><td class="l">${NAMES[p]}<small>${sz[r]} kartu</small></td>${hn[r].map((v,x)=>cell(p,x,v)).join('')}</tr>`).join('')}
+ <tr><td class="l">Di tangan saya</td>${myc.map(c=>`<td>${c}</td>`).join('')}</tr>
+ <tr><td class="l">Belum keluar<small>di luar tangan</small></td>${left.map(c=>`<td>${c}</td>`).join('')}</tr></table>
+ <p class="mut">✕ = pernah pass di angka itu. Estimasi cepat dari ${n} pembagian kartu acak yang cocok dengan semua pass. Tiap langkah disimulasikan sampai selesai dengan lawan yang bermain cerdas (buang balak, jaga sambungan, kunci lawan).${S.np<4?` ${7*(4-S.np)} kartu sisa dianggap tidak dibagikan.`:''}</p></details>
+ ${log?`<details><summary class="sum">Riwayat (${S.log.length} langkah)</summary><ol class="log">${log}</ol></details>`:''}`}
+
+const PROMPT='Foto ini berisi kartu domino gaple (double-six) yang dipegang satu pemain, terlihat menghadap ke atas. Foto bisa miring atau terbalik. Tiap kartu punya dua sisi yang dipisah garis, tiap sisi berisi 0 sampai 6 titik (sisi kosong = 0). Untuk setiap kartu, hitung titik di sisi pertama lalu sisi kedua satu per satu, jangan menebak dari pola. Jangan menambah kartu yang tidak terlihat dan jangan mengulang kartu yang sama. Jika ada kartu yang titiknya tidak jelas, taruh di "ragu" bukan di "tiles". Balas JSON saja: {"tiles":[[a,b]],"ragu":1}';
+let busy=false;
+let REC=null;
+const NUMW={nol:0,kosong:0,blank:0,kosongan:0,satu:1,se:1,dua:2,tiga:3,empat:4,pat:4,lima:5,enam:6,nam:6,zero:0,one:1,two:2,three:3,four:4,five:5,six:6};
+const esc=x=>String(x??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+function say(txt){try{if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='id-ID';u.rate=1.12;speechSynthesis.speak(u)}catch(e){}}
+function voiceSuggestion(auto=false){const D=derive(),p=currentActor(D);if(p!==0)return `Sekarang giliran ${NAMES[p]}. Sebut pemain yang sedang giliran dan kartu yang dipasang.`;const ck=JSON.stringify([S.hand,S.log,S.np,S.team]);if(ck!==CK){CK=ck;CS=sim(D,SIM_N);CM={}}const mv=CM[0]||(CM[0]=moves(D,CS));if(!mv.length)return 'Tidak ada kartu yang cocok. Kamu harus pass.';const m=mv[0],msg=`Saran ${T[m.t][0]} ${T[m.t][1]}, pasang di ${m.s==='L'?'kiri':'kanan'}. Perkiraan menang ${pct(m.wr)} persen, galat simulasi sekitar plus minus ${pct(m.ci)} persen. Ini perkiraan, bukan jaminan.`;if(auto){S.log.push({p:0,t:m.t,s:m.s});actor=null;sel=null;save();say(`Pasang ${T[m.t][0]} ${T[m.t][1]}, ${m.s==='L'?'kiri':'kanan'}. Perkiraan menang ${pct(m.wr)} persen. Ini bukan jaminan.`);return `Otomatis dicatat: ${T[m.t].join('|')} di ${m.s==='L'?'kiri':'kanan'} · perkiraan ${pct(m.wr)}% ±${pct(m.ci)}%.`}say(msg);return msg;}
+function parseTiles(txt,firsts){
+ const tk=txt.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ');const seq=[];
+ for(const w of tk){if(w==='balak'||w==='double'||w==='dobel')seq.push('B');else if(w in NUMW)seq.push(NUMW[w]);else if(/^\d+$/.test(w))for(const c of w)seq.push(+c)}
+ const out=[];for(let k=0;k<seq.length;){if(seq[k]==='B'){const d=seq[k+1];if(typeof d==='number'&&d<=6)out.push([d,d,d]);k+=2;continue}
+   const a=seq[k],b=seq[k+1];if(typeof b!=='number'){k++;continue}if(a<=6&&b<=6)out.push([Math.min(a,b),Math.max(a,b),a]);k+=2}
+ const res=[];for(const [a,b,f] of out){const i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0){res.push(i);if(firsts)firsts.push(f)}}
+ return res}
+function wav(chunks,rate){const len=chunks.reduce((q,c)=>q+c.length,0),buf=new ArrayBuffer(44+len*2),v=new DataView(buf),tg=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+ tg(0,'RIFF');v.setUint32(4,36+len*2,true);tg(8,'WAVE');tg(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tg(36,'data');v.setUint32(40,len*2,true);
+ let o=44;for(const c of chunks)for(const x of c){const y=Math.max(-1,Math.min(1,x));v.setInt16(o,y*(y<0?32768:32767),true);o+=2}return new Blob([buf],{type:'audio/wav'})}
+function boardVoice(txt){
+ const raw=String(txt||'').toLowerCase().trim();
+ if(!raw)return 'Tidak ada ucapan yang terbaca.';
+ // Perintah suara khusus untuk meminta saran tanpa perlu menyebut kartu.
+ if(/\b(rekomendasi|rekomendasiin|saran|langkah terbaik)\b/.test(raw)){
+  const auto=/\b(pasang|mainkan|jalankan|lakukan|eksekusi)\b/.test(raw);
+  return voiceSuggestion(auto);
+ }
+ const segs=raw.replace(/[^a-z0-9,.;|]+/g,' ').split(/[,.;|]|\b(?:lalu|terus|kemudian|habis itu|trus)\b/).map(x=>x.trim()).filter(Boolean),msg=[];
+ const PW={saya:0,aku:0,gue:0,gua:0};NAMES.forEach((n,i)=>{if(i)PW[n.toLowerCase()]=i});if(S.np===2)PW.lawan=1;
+ for(const original of segs){let sg=original;const tk=sg.split(' ').filter(Boolean);const D=derive();let p=currentActor(D);
+  // Buang kata kerja umum agar perintah lisan terdengar alami.
+  while(tk.length&&/^(pasang|main|memasang|taruh|letak|meletakkan|di|kartu|domino)$/.test(tk[0]))tk.shift();
+  if(tk.length>1&&tk[0] in PW){p=PW[tk.shift()]}
+  else if(tk.length>1&&tk[0]==='lawan'){
+   if(S.np===2)p=1;
+   else if(D.turn!==0)p=D.turn;
+   else{msg.push('Sebut Kiri, Depan, atau Kanan agar pemainnya jelas.');continue}
+   tk.shift();
+  }
+  if(S.log.length&&p!==D.turn){msg.push(`Tidak dicatat: giliran sekarang ${NAMES[D.turn]}, bukan ${NAMES[p]}.`);continue}
+  if(tk.some(w=>/^(pass|pas|lewat|paas|skip|tidak|nggak|gak|enggak)$/.test(w))){if(D.L===null){msg.push('Belum bisa pass di papan kosong.');continue}if(p===0&&mine(D).some(k=>sides(k,D).length)){msg.push('Kamu masih punya kartu yang bisa dipasang.');continue}S.log.push({p,pass:1});actor=null;msg.push(`${NAMES[p]} pass`);continue}
+  const autoRec=tk.some(w=>/^(rekomendasi|saran)$/.test(w));if(autoRec){msg.push(voiceSuggestion(tk.some(w=>/^(pasang|mainkan|jalankan)$/.test(w))));continue}
+  const fs=[],ids=parseTiles(tk.join(' '),fs);if(!ids.length){msg.push(`Ucapan “${sg}” belum dikenali. Coba “kiri pasang tiga lima kanan” atau “rekomendasi”.`);continue}
+  const t=ids[0],f=fs[0],sw=tk.filter(w=>w==='kiri'||w==='kanan').pop();
+  if(D.played.has(t)){msg.push(`${T[t].join('|')} sudah keluar`);continue}
+  if(p===0&&!S.hand.includes(t)){msg.push(`${T[t].join('|')} tidak ada di tanganmu`);continue}
+  if(p!==0&&S.hand.includes(t)){msg.push(`${T[t].join('|')} ada di tanganmu, bukan milik ${NAMES[p]}`);continue}
+  const sd=sides(t,D);if(!sd.length){msg.push(`${T[t].join('|')} tidak nyambung ke ${D.L}/${D.R}`);continue}
+  let side=sw?(sw==='kiri'?'L':'R'):null;if(side&&!sd.includes(side))side=null;
+  if(!side&&sd.length>1)side=(f===D.L&&sd.includes('L'))?'L':(f===D.R&&sd.includes('R'))?'R':sd[0];
+  side=side||sd[0];S.log.push({p,t,s:side});actor=null;msg.push(`${NAMES[p]} pasang ${T[t].join('|')}${D.L!==null&&D.L!==D.R?` (${side==='L'?'kiri':'kanan'})`:''}`)
+ }
+ save();return msg.join(' · ')}
+function stopRec(){const r=REC;REC=null;clearInterval(r.iv);r.stream.getTracks().forEach(t=>t.stop());r.node.disconnect();r.src.disconnect();const blob=wav(r.chunks,r.ctx.sampleRate);r.ctx.close();return r.heard?blob:null}
+async function mic(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(REC&&REC.live){const r=REC;REC=null;r.live.onend=null;try{r.live.stop()}catch(e){}SCAN=SCAN.replace(/^🔴 /,'')||'Selesai mencatat.';render();return}
+ if(!REC&&tab===1&&SR){const sr=new SR();sr.lang='id-ID';sr.continuous=true;sr.interimResults=true;const r={live:sr,out:[]};
+  sr.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){const tx=x[0].transcript.trim();if(tx){r.out.unshift(`“${esc(tx)}” → ${esc(boardVoice(tx))}`);r.out.length=Math.min(r.out.length,3)}}else it+=x[0].transcript}
+   SCAN=`🔴 Mendengar… ${it?`“${it}”`:''}<br>${r.out.join('<br>')}`;render()};
+  sr.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){REC=null;SCAN='Mikrofon tidak bisa dipakai. Izinkan akses mikrofon di browser.';render()}};
+  sr.onend=()=>{if(REC===r)try{sr.start()}catch(e){}};
+  try{sr.start();REC=r;SCAN='🔴 Mendengar terus. Ucapkan “kiri pasang tiga lima kanan”, “depan pass”, atau “rekomendasi”. Kartu dicatat setelah ucapan selesai. Ketuk tombol merah untuk berhenti.'}catch(e){SCAN='Mikrofon tidak bisa dipakai.'}
+  render();return}
+ if(REC){const blob=stopRec();if(!blob){SCAN='Tidak terdengar suara. Coba lagi.';render();return}
+  busy=true;SCAN='Mendengarkan…';render();
+  try{const res=await fetch('/api/public/voice',{method:'POST',headers:{'Content-Type':'audio/wav'},body:blob});const j=await res.json().catch(()=>({}));
+   if(!res.ok)throw{msg:j.error};const tx=j.text||'';
+   if(tab===1){SCAN=`Terdengar: “${esc(tx||'-')}”. ${esc(boardVoice(tx))}`}
+   else{const ids=parseTiles(tx);let add=0;
+   for(const i of ids)if(!S.hand.includes(i)&&S.hand.length<7){S.hand.push(i);add++}save();
+   SCAN=`Terdengar: “${esc(tx||'-')}”. ${add?`${add} kartu ditambahkan.`:'Tidak ada kartu baru dikenali.'} ${S.hand.length<7?`Kurang ${7-S.hand.length} lagi.`:'Cek lagi megenai kartu aslimu.'}`}}
+  catch(e){SCAN=e&&e.msg?e.msg:'Suara gagal dibaca. Periksa koneksi.'}
+  busy=false;render();return}
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true,echoCancellation:true,noiseSuppression:true}),ctx=new AudioContext();await ctx.resume();
+  const src=ctx.createMediaStreamSource(stream),node=ctx.createScriptProcessor(4096,1,1),chunks=[],t0=Date.now();
+  const r={stream,ctx,src,node,chunks,heard:false,last:Date.now(),floor:.01,board:tab===1};
+  node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));let q=0;for(const x of d)q+=x*x;const rms=Math.sqrt(q/d.length);
+   if(Date.now()-t0<300){r.floor=Math.max(r.floor,rms*1.5);return}
+   if(rms>Math.max(.02,r.floor*2.5)){r.heard=true;r.last=Date.now()}};
+  src.connect(node);node.connect(ctx.destination);
+  r.iv=setInterval(()=>{if(REC!==r)return;const now=Date.now();
+   if(r.board?((r.heard&&now-r.last>1700)||now-t0>12000||(!r.heard&&now-t0>5000)):((r.heard&&now-r.last>1300)||now-t0>20000||(!r.heard&&now-t0>7000)))mic()},150);
+  REC=r;SCAN=tab===1?'🔴 Bicara sekarang… contoh: “kiri pasang tiga lima kanan”, “depan pass”, atau “rekomendasi”. Ketuk tombol merah untuk berhenti.':'🔴 Bicara sekarang… sebutkan kartumu, misalnya “enam enam, tiga lima, balak kosong”.'}
+ catch(e){SCAN='Mikrofon tidak bisa dipakai. Izinkan akses mikrofon di browser.'}
+ render()}
+
+async function scan(file){
+ if(busy)return;
+ busy=true;const t0=Date.now(),tm=setInterval(()=>{SCAN=`Membaca kartu… ${Math.round((Date.now()-t0)/1000)} dtk`;render()},1000),ac=new AbortController(),to=setTimeout(()=>ac.abort(),90000);
+ SCAN='Membaca kartu…';render();
+ try{
+  const bm=await createImageBitmap(file),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+  c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const image=c.toDataURL('image/jpeg',.88);
+  const res=await fetch('/api/public/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image}),signal:ac.signal});
+  const r=await res.json().catch(()=>({}));if(!res.ok)throw{msg:r.error||'Scan gagal. Coba lagi.'};const ids=[];
+  for(const t of (r&&r.tiles)||[]){const a=Math.min(+t[0],+t[1]),b=Math.max(+t[0],+t[1]),i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0&&!ids.includes(i))ids.push(i)}
+  if(!ids.length)SCAN='Tidak ada kartu terbaca. Foto lebih dekat dan terang.';
+  else{S.hand=ids.slice(0,7);save();
+   const rg=(r.ragu||[]).length;SCAN=`Terbaca ${ids.length} kartu${rg?`, ${rg} kartu ragu (${r.ragu.map(t=>t.join('|')).join(', ')}) — cek manual`:''}. ${S.hand.length===7?'Cocokkan dengan kartu aslimu. Ketuk kartu yang salah untuk menghapus, lalu tambah yang benar.':'Lengkapi dari daftar di bawah atau foto ulang.'}`}
+ }catch(e){SCAN=ac.signal.aborted?'Terlalu lama. Coba foto lagi.':e&&e.msg?e.msg:'Scan gagal. Periksa koneksi lalu coba lagi.'}
+ clearInterval(tm);clearTimeout(to);busy=false;render()}
+
+function render(){
+ const D=derive();document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===tab));
+ document.getElementById('rs').textContent=arm?'Yakin? Ketuk lagi':'Ulang';
+ document.getElementById('app').innerHTML=[tabHand,tabBoard,tabLink][tab](D);
+ const slot=document.getElementById('camslot');if(slot&&SH){slot.appendChild(SH.v);SH.v.play().catch(()=>{})}}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.i;
+ if(a!=='reset')arm=false;
+ if(a!=='pick'&&a!=='put')sel=null;
+ if(a==='tab'){tab=+i;SCAN=''}
+ else if(a==='tog'){const k=+i,x=S.hand.indexOf(k);if(x>=0)S.hand.splice(x,1);else if(S.hand.length<7){S.hand.push(k)}save()}
+ else if(a==='actor'){if(S.log.length===0)actor=+i;else SCAN=`Giliran otomatis: sekarang ${NAMES[derive().turn]}. Catat langkah pemain itu dulu.`;}
+  else if(a==='quick'){const D=derive(),p=currentActor(D);if(p!==0){SCAN='Pilih giliran Saya dulu untuk memakai rekomendasi.'}else{const ck=JSON.stringify([S.hand,S.log,S.np,S.team]);if(ck!==CK){CK=ck;CS=sim(D,SIM_N);CM={}}const mv=CM[0]||(CM[0]=moves(D,CS));if(mv.length){const m=mv[0];S.log.push({p:0,t:m.t,s:m.s});actor=null;sel=null;SCAN=`Dipasanɡ ${T[m.t].join('|')} di ${m.s==='L'?'kiri':'kanan'} · peluang simulasi ${pct(m.wr)}%.`;save()}else SCAN='Tidak ada kartu yang bisa dipasang — kamu harus pass.'}}
+ else if(a==='np'){S.np=+i;S.log=[];S.team=S.team&&S.np===4;actor=null;setNp();save()}
+ else if(a==='team'){S.team=i==='1';save()}
+ else if(a==='scan')document.getElementById('cam').click();
+ else if(a==='gal')document.getElementById('gal').click();
+ else if(a==='mic'){mic();return}
+ else if(a==='pick'){const k=+i,D=derive(),p=currentActor(D),sd=sides(k,D);
+   if(sel===k)sel=null;
+   else if(p===0&&!S.hand.includes(k)){SCAN='Kartu itu tidak ada di tanganmu.'}
+   else if(p!==0&&S.hand.includes(k)){SCAN='Kartu itu ada di tanganmu, jadi tidak boleh dicatat sebagai kartu pemain lain.'}
+   else if(D.played.has(k)){SCAN='Kartu itu sudah pernah dipasang.'}
+   else if(!sd.length){SCAN=`Kartu ${T[k].join('|')} tidak nyambung ke ujung papan.`}
+   else if(sd.length===1){S.log.push({p,t:k,s:sd[0]});sel=null;actor=null;SCAN='';save()}
+   else sel=k}
+ else if(a==='put'){if(sel!==null){const D=derive(),p=currentActor(D),sd=sides(sel,D),side=b.dataset.s;
+   if((p===0&&!S.hand.includes(sel))||(p!==0&&S.hand.includes(sel))||D.played.has(sel)||!sd.includes(side)){SCAN='Langkah tidak valid. Pastikan kartu belum keluar, pemiliknya benar, dan sisi cocok.'}
+   else{S.log.push({p,t:sel,s:side});sel=null;actor=null;SCAN='';save()}}}
+ else if(a==='pass'){const D=derive(),p=currentActor(D);
+   if(D.L===null)SCAN='Papan masih kosong — belum bisa pass.';
+   else if(p===0&&mine(D).some(k=>sides(k,D).length))SCAN='Kamu masih punya kartu yang bisa dipasang.';
+   else{S.log.push({p,pass:1});actor=null;SCAN='';save()}}
+ else if(a==='undo'){S.log.pop();actor=null;save()}
+ else if(a==='reset'){if(!arm)arm=true;else{S={hand:[],log:[],np:S.np,team:S.team};arm=false;actor=null;sel=null;SCAN='';CK='';CS=null;CM={};tab=0;save()}}
+ render()});
+['cam','gal'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)}));
+
+let RM=null,RC='',NP=0,LM='',LS='',SH=null,SHT=null,SHB=false,AUTO=true,MUTE=false,SHMODE='camera';
+const PROMPT2='Ini gambar '+(SHMODE==='screen'?'tangkapan layar permainan gaple/domino dari layar perangkat':'kamera langsung dari meja permainan domino gaple')+'. Identifikasi hanya kartu domino double-six yang benar-benar terlihat sebagai kartu sudah terpasang di area papan/meja, bukan kartu di tangan pemain, ikon, angka skor, atau elemen UI. Hitung titik tiap sisi satu per satu. Jangan menebak; abaikan kartu yang tidak jelas. Balas JSON saja: {"tiles":[[a,b]]}.';
+function validLog(l){if(!Array.isArray(l))return false;const t=l.filter(m=>!m.pass).map(m=>m.t);return l.every(m=>m&&Number.isInteger(m.p)&&m.p>=0&&m.p<S.np&&(m.pass===1||(Number.isInteger(m.t)&&m.t>=0&&m.t<T.length&&(m.s==='L'||m.s==='R'))))&&new Set(t).size===t.length}
+function syncOut(){if(!RM||MUTE)return;RM.emit('state',{np:S.np,team:S.team,log:S.log}).catch(()=>{})}
+async function joinRoom(code){code=String(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);if(!code){LM='Isi kode ruang dulu.';return}
+ try{const r=await claude.use('room');if(!r){LM='Ruang bersama tidak tersedia di tampilan ini.';return}
+  RM=await r.join('gaple-'+code);RC=code;
+  RM.on('state',m=>{if(m.isMe||!m.data)return;const d=m.data,o=[S.np,S.team];if(![2,3,4].includes(d.np))return;S.np=d.np;if(validLog(d.log)){S.log=d.log;S.team=!!d.team&&d.np===4;setNp();actor=null;MUTE=true;save();MUTE=false;render()}else{S.np=o[0];setNp()}});
+  RM.onPeers(c=>{NP=c.peers.filter(p=>!p.isMe).length;if(c.joined.length&&S.log.length)syncOut();if(tab===2)render()});
+  syncOut();LM='Tersambung ke ruang '+code+'.'}catch(e){RM=null;LM='Gagal tersambung: '+((e&&e.message)||'coba lagi')}}
+async function leaveRoom(){try{await RM.leave()}catch(e){}RM=null;RC='';NP=0;LM='Keluar dari ruang.'}
+let FACE='environment';
+async function startShare(){
+ try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){LS='Kamera tidak didukung di perangkat atau tampilan ini.';return}
+  if(SH)stopShare(true);
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:FACE},width:{ideal:1280},height:{ideal:720}},audio:false}),v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=st;await v.play();
+  v.style.cssText='width:100%;border-radius:10px;background:#000;display:block';
+  SH={st,v,mode:'camera'};SHMODE='camera';st.getVideoTracks()[0].onended=()=>{stopShare();render()};SHT=setInterval(()=>{if(AUTO)readFrame()},8000);LS='Kamera aktif. Arahkan ke meja dan pastikan kartu terlihat jelas.';setTimeout(readFrame,1200)}
+ catch(e){LS=e&&e.name==='NotAllowedError'?'Izin kamera ditolak atau diblokir di sini.':e&&e.name==='NotFoundError'?'Kamera tidak ditemukan.':'Kamera gagal dibuka.'}}
+async function startScreenShare(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){LS='Berbagi layar tidak didukung di browser ini. Di Android, gunakan Chrome terbaru atau aplikasi Android native dengan izin tangkap layar.';return}
+  if(SH)stopShare(true);
+  const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=st;await v.play();
+  v.style.cssText='width:100%;border-radius:10px;background:#000;display:block';
+  SH={st,v,mode:'screen'};SHMODE='screen';st.getVideoTracks()[0].onended=()=>{stopShare();render()};
+  SHT=setInterval(()=>{if(AUTO)readFrame()},10000);LS='Berbagi layar aktif. Buka game yang ingin dianalisis dan pastikan layar game terlihat. Analisis gambar dikirim ke AI online.';
+  setTimeout(readFrame,1500);
+ }catch(e){LS=e&&e.name==='NotAllowedError'?'Izin berbagi layar dibatalkan. Tekan tombol lagi dan pilih layar/aplikasi.':e&&e.name==='NotSupportedError'?'Browser tidak mendukung tangkap layar pada perangkat ini.':'Gagal memulai berbagi layar: '+(e&&e.message||'coba lagi')}}
+function stopShare(quiet){clearInterval(SHT);if(SH){SH.st.getTracks().forEach(t=>t.stop());SH.v.remove();SH=null}if(!quiet)LS='Tangkapan layar/kamera dihentikan.'}
+async function readFrame(){if(!SH||SHB||!SH.v.videoWidth)return;SHB=true;
+ try{const sample=await claude.use('sample');if(!sample){LS='Analisis Claude tidak tersedia di tampilan ini.';SHB=false;if(tab===2)render();return}
+  const v=SH.v,k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),out=await sample.json(PROMPT2,{images:[blob],modelTier:'quick',cache:false});
+  const seen=[];for(const t of(out&&out.tiles)||[]){const a=Math.min(+t[0],+t[1]),b=Math.max(+t[0],+t[1]),i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0&&!seen.includes(i))seen.push(i)}
+  let fresh=seen.filter(i=>!derive().played.has(i)),add=[],go=true,skip=0;
+  while(fresh.length&&go){go=false;for(const i of fresh){const D=derive(),sd=sides(i,D);if(!sd.length||(D.L===null&&fresh.length>1))continue;
+   const p=currentActor(D),own=S.hand.includes(i)?0:(p===0?-1:p);if(own!==p)continue;
+   S.log.push({p,t:i,s:sd[0]});add.push(T[i].join('|'));fresh=fresh.filter(x=>x!==i);go=true;break}}
+  skip=fresh.length;actor=null;
+  if(add.length){save();LS=`Langkah baru terbaca: ${add.join(', ')}.`;const D=derive();if(currentActor(D)===0){try{LS+=' '+voiceSuggestion(false)}catch(e){}}}
+  else LS=skip?`${skip} kartu baru di meja belum bisa dicatat otomatis (urutan/giliran tidak cocok). Cek di tab Papan.`:'Tidak ada perubahan di meja.'}
+ catch(e){LS=e&&e.code==='not_granted'?'Izin analisis Claude ditolak.':e&&e.code==='rate_limited'?'Terlalu sering. Tunggu sebentar.':'Gagal membaca meja. Coba lagi.'}
+ SHB=false;if(tab===2)render()}
+function tabLink(D){const p=currentActor(D);return`<h2>Hubung</h2>
+<h3>Ruang bersama</h3><small>Beberapa perangkat berbagi catatan langkah secara langsung. Kartu di tanganmu tetap pribadi. Memulai ulang di satu perangkat ikut mengosongkan yang lain.</small>
+<div class="row" style="margin:6px 0"><input id="rcode" value="${esc(RC)}" placeholder="kode ruang, mis. meja7" maxlength="12" ${RM?'disabled':''} style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit"><button class="btn" style="flex:none;padding:10px 16px" data-act="${RM?'leave':'join'}">${RM?'Keluar':'Gabung'}</button></div>
+${RM?`<div class="ok">Ruang <b>${esc(RC)}</b> · ${NP} perangkat lain terhubung</div>`:''}${LM?`<small>${esc(LM)}</small>`:''}
+<h3>AI hybrid: lokal + online</h3><div class="ok"><b>Analisis lokal:</b> simulasi strategi dan peluang berjalan di HP. <b>AI online:</b> Claude membaca gambar layar/kamera. Fitur online memerlukan internet dan layanan AI yang tersedia.</div>
+<h3>Baca layar game (pilihan utama)</h3><small>Bagikan layar melalui izin sistem, lalu pilih layar atau aplikasi game. Browser hanya bisa menangkap layar jika perangkat dan browser mendukung getDisplayMedia. Android tertentu memerlukan aplikasi native untuk membaca aplikasi lain.</small>
+<div class="row" style="margin:6px 0"><button class="btn ${SH&&SH.mode==='screen'?'rec':''}" data-act="${SH&&SH.mode==='screen'?'unshare':'screenshare'}">${SH&&SH.mode==='screen'?'⏹ Hentikan baca layar':'▣ Bagikan layar untuk AI'}</button></div>
+<h3>Kamera meja (alternatif)</h3><small>Arahkan kamera ke meja gaple. AI mencoba membaca kartu di papan. Periksa hasilnya di tab Papan karena pembacaan otomatis bisa keliru.</small>
+<div class="row" style="margin:6px 0"><button class="btn ${SH&&SH.mode==='camera'?'rec':''}" data-act="${SH&&SH.mode==='camera'?'unshare':'share'}">${SH&&SH.mode==='camera'?'⏹ Matikan kamera':'📷 Nyalakan kamera'}</button>${SH&&SH.mode==='camera'?`<button class="btn ghost" style="flex:none" data-act="flip">🔄 Balik</button>`:''}</div>
+<h3>Kualitas simulasi lokal</h3><small>Semakin tinggi jumlah simulasi, semakin berat proses di HP. Ini estimasi, bukan jaminan hasil menang.</small>
+<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[700,1000,1600].map(n=>`<button class="${SIM_N===n?'on':''}" data-act="simlevel" data-i="${n}">${n.toLocaleString('id-ID')}x</button>`).join('')}</div>
+<div id="camslot" style="margin:6px 0"></div>
+${SH?`<div class="row" style="margin:0 0 6px"><button class="btn" data-act="readnow" ${SHB?'disabled':''}>${SHB?'Membaca…':(SH&&SH.mode==='screen'?'Baca layar sekarang':'Baca meja sekarang')}</button><button class="btn ghost" data-act="auto">Otomatis: ${AUTO?'hidup':'mati'}</button></div>`:''}
+${LS?`<div class="ok">${esc(LS)}</div>`:''}
+<div class="board">${D.L===null?'<span class="mut" style="margin:0">Papan kosong.</span>':`<div><div class="end">${D.L}</div><small>kiri</small></div><div><div class="end">${D.R}</div><small>kanan</small></div>`}</div>
+<small>Giliran: ${esc(NAMES[p])} · ${S.log.length} langkah tercatat. Salah baca? Buka tab Papan lalu “Batalkan langkah”.</small>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='join'){const el=document.getElementById('rcode');LM='Menyambung…';render();await joinRoom(el&&el.value)}
+ else if(a==='leave')await leaveRoom();
+ else if(a==='share'){LS='Membuka kamera…';render();await startShare()}
+ else if(a==='screenshare'){LS='Meminta izin berbagi layar…';render();await startScreenShare()}
+ else if(a==='simlevel'){SIM_N=[700,1000,1600].includes(+b.dataset.i)?+b.dataset.i:1000;CK='';CS=null;CM={};LS=`Kualitas simulasi lokal diatur ke ${SIM_N.toLocaleString('id-ID')} pembagian.`}
+ else if(a==='flip'){FACE=FACE==='environment'?'user':'environment';LS='Mengganti kamera…';render();await startShare()}
+ else if(a==='unshare')stopShare();
+ else if(a==='readnow'){LS=SH&&SH.mode==='screen'?'Membaca layar…':'Membaca meja…';render();await readFrame()}
+ else if(a==='auto')AUTO=!AUTO;
+ else return;
+ render()});
+render();
+</script>
+
+</body></html>
