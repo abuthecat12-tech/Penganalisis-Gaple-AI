@@ -30,6 +30,8 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean listening=false;
     private boolean screenCaptureRequested=false;
+    private static volatile String assistantContextJson="{}";
+    public static String getAssistantContext(){return assistantContextJson;}
 
     public static void sendScreenFrame(String base64){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenFrame && window.onNativeScreenFrame('"+base64+"')",null);});}
     public static void notifyScreenState(boolean active){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{a.screenCaptureRequested=active;if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenState && window.onNativeScreenState("+active+")",null);});}
@@ -54,6 +56,7 @@ public class MainActivity extends Activity {
         if(state==null)webView.loadUrl("file:///android_asset/index.html");else webView.restoreState(state);
     }
     private class NativeBridge {
+        @JavascriptInterface public void setAssistantContext(String json){if(json!=null&&json.length()<10000)assistantContextJson=json;}
         @JavascriptInterface public void startScreenCapture(){runOnUiThread(()->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),SCREEN_PERMISSION);});}
         @JavascriptInterface public void stopScreenCapture(){runOnUiThread(()->stopService(new Intent(MainActivity.this,ScreenCaptureService.class).setAction(ScreenCaptureService.ACTION_STOP)));}
         @JavascriptInterface public void speak(String text){runOnUiThread(()->{if(tts!=null){tts.stop();tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"gaple-tts");}});}
