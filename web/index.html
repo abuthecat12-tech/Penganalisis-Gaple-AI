@@ -57,7 +57,7 @@ try{
 }catch(e){try{localStorage.removeItem('gaple')}catch(_){}}
 S.np=[2,3,4].includes(S.np)?S.np:4;S.hand=[...new Set(S.hand)].filter(i=>Number.isInteger(i)&&i>=0&&i<T.length).slice(0,7);S.team=!!S.team&&S.np===4;
 function setNp(){NAMES=NM[S.np];OPP=NAMES.map((_,i)=>i).slice(1)}setNp();
-let CK='',CS=null,CM={};let SIM_N=1000;let tab=S.hand.length===7?1:0;
+let CK='',CS=null,CM={};let SIM_N=1600;let tab=S.hand.length===7?1:0;
 const save=()=>{try{localStorage.setItem('gaple',JSON.stringify(S))}catch(e){}syncOut()};
 const pct=x=>Math.round(x*100);
 const pips=h=>h.reduce((q,i)=>q+T[i][0]+T[i][1],0);
@@ -128,7 +128,7 @@ function play(t,s,rest,o,un,D){
 function moves(D,sm){
  const res=[],hand=mine(D),n=sm.out.length;
  const opts=[];for(const t of hand)for(const s of sides(t,D))opts.push([t,s]);
- const K=Math.min(n,Math.max(150,Math.floor(9000/Math.max(1,opts.length)))),smp=sm.out.slice(0,K);
+ const K=Math.min(n,Math.max(250,Math.floor(14000/Math.max(1,opts.length)))),smp=sm.out.slice(0,K);
  const nx=1%S.np;
  for(const[t,s]of opts){const[a,b]=T[t];
   let nl=D.L,nr=D.R;if(D.L===null){nl=a;nr=b}else if(s==='L')nl=a===D.L?b:a;else nr=a===D.R?b:a;
@@ -432,7 +432,7 @@ ${RM?`<div class="ok">Ruang <b>${esc(RC)}</b> · ${NP} perangkat lain terhubung<
 <h3>Kamera meja (alternatif)</h3><small>Arahkan kamera ke meja gaple. AI mencoba membaca kartu di papan. Periksa hasilnya di tab Papan karena pembacaan otomatis bisa keliru.</small>
 <div class="row" style="margin:6px 0"><button class="btn ${SH&&SH.mode==='camera'?'rec':''}" data-act="${SH&&SH.mode==='camera'?'unshare':'share'}">${SH&&SH.mode==='camera'?'⏹ Matikan kamera':'📷 Nyalakan kamera'}</button>${SH&&SH.mode==='camera'?`<button class="btn ghost" style="flex:none" data-act="flip">🔄 Balik</button>`:''}</div>
 <h3>Kualitas simulasi lokal</h3><small>Semakin tinggi jumlah simulasi, semakin berat proses di HP. Ini estimasi, bukan jaminan hasil menang.</small>
-<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[700,1000,1600].map(n=>`<button class="${SIM_N===n?'on':''}" data-act="simlevel" data-i="${n}">${n.toLocaleString('id-ID')}x</button>`).join('')}</div>
+<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[1000,1600,2400].map(n=>`<button class="${SIM_N===n?'on':''}" data-act="simlevel" data-i="${n}">${n.toLocaleString('id-ID')}x</button>`).join('')}</div>
 <div id="camslot" style="margin:6px 0"></div>
 ${SH?`<div class="row" style="margin:0 0 6px"><button class="btn" data-act="readnow" ${SHB?'disabled':''}>${SHB?'Membaca…':(SH&&SH.mode==='screen'?'Baca layar sekarang':'Baca meja sekarang')}</button><button class="btn ghost" data-act="auto">Otomatis: ${AUTO?'hidup':'mati'}</button></div>`:''}
 ${LS?`<div class="ok">${esc(LS)}</div>`:''}
@@ -443,7 +443,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='leave')await leaveRoom();
  else if(a==='share'){LS='Membuka kamera…';render();await startShare()}
  else if(a==='screenshare'){LS='Meminta izin berbagi layar…';render();await startScreenShare()}
- else if(a==='simlevel'){SIM_N=[700,1000,1600].includes(+b.dataset.i)?+b.dataset.i:1000;CK='';CS=null;CM={};LS=`Kualitas simulasi lokal diatur ke ${SIM_N.toLocaleString('id-ID')} pembagian.`}
+ else if(a==='simlevel'){SIM_N=[1000,1600,2400].includes(+b.dataset.i)?+b.dataset.i:1000;CK='';CS=null;CM={};LS=`Kualitas simulasi lokal diatur ke ${SIM_N.toLocaleString('id-ID')} sampel.`}
  else if(a==='flip'){FACE=FACE==='environment'?'user':'environment';LS='Mengganti kamera…';render();await startShare()}
  else if(a==='unshare'){stopShare();}
  else if(a==='readnow'){LS=SH&&SH.mode==='screen'?'Membaca layar…':'Membaca meja…';render();await readFrame()}
