@@ -2,96 +2,83 @@ package com.abuthecat12.gapleai;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.Intent;
+import android.content.*;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
-import android.os.Bundle;
-import android.webkit.PermissionRequest;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.os.*;
+import android.speech.*;
+import android.speech.tts.TextToSpeech;
+import android.webkit.*;
 import android.widget.Toast;
+import java.util.*;
 
 public class MainActivity extends Activity {
-    private static final int FILE_CHOOSER = 41;
-    private static final int WEB_PERMISSION = 42;
+    private static final int FILE_CHOOSER=41, WEB_PERMISSION=42, SCREEN_PERMISSION=43, VOICE_PERMISSION=44;
+    private static volatile MainActivity instance;
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingWebPermission;
+    private SpeechRecognizer recognizer;
+    private TextToSpeech tts;
+    private boolean listening=false;
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        webView = new WebView(this);
-        setContentView(webView);
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(true);
+    public static void sendScreenFrame(String base64){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenFrame && window.onNativeScreenFrame('"+base64+"')",null);});}
+    public static void notifyScreenState(boolean active){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenState && window.onNativeScreenState("+active+")",null);});}
+
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);instance=this;
+        tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS)tts.setLanguage(new Locale("id","ID"));});
+        webView=new WebView(this);setContentView(webView);
+        WebSettings settings=webView.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setMediaPlaybackRequiresUserGesture(false);settings.setAllowFileAccess(true);settings.setAllowContentAccess(true);
+        webView.addJavascriptInterface(new NativeBridge(),"AndroidBridge");
         webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override public void onPermissionRequest(PermissionRequest request) {
-                runOnUiThread(() -> {
-                    pendingWebPermission = request;
-                    boolean needsAudio = false, needsVideo = false;
-                    for (String resource : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsAudio = true;
-                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsVideo = true;
-                    }
-                    java.util.ArrayList<String> ask = new java.util.ArrayList<>();
-                    if (needsAudio && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) ask.add(Manifest.permission.RECORD_AUDIO);
-                    if (needsVideo && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) ask.add(Manifest.permission.CAMERA);
-                    if (ask.isEmpty()) request.grant(request.getResources());
-                    else requestPermissions(ask.toArray(new String[0]), WEB_PERMISSION);
-                });
-            }
-            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (pendingWebPermission == request) pendingWebPermission = null;
-            }
-            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-                if (fileCallback != null) fileCallback.onReceiveValue(null);
-                fileCallback = callback;
-                Intent intent = params.createIntent();
-                try { startActivityForResult(intent, FILE_CHOOSER); }
-                catch (Exception e) { fileCallback = null; callback.onReceiveValue(null); Toast.makeText(MainActivity.this, "Tidak bisa membuka pemilih file", Toast.LENGTH_SHORT).show(); }
-                return true;
-            }
+        webView.setWebChromeClient(new WebChromeClient(){
+            @Override public void onPermissionRequest(PermissionRequest request){runOnUiThread(()->{
+                pendingWebPermission=request;boolean audio=false,video=false;
+                for(String r:request.getResources()){if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r))audio=true;if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r))video=true;}
+                ArrayList<String> ask=new ArrayList<>();if(audio&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)ask.add(Manifest.permission.RECORD_AUDIO);if(video&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)ask.add(Manifest.permission.CAMERA);
+                if(ask.isEmpty())request.grant(request.getResources());else requestPermissions(ask.toArray(new String[0]),WEB_PERMISSION);
+            });}
+            @Override public void onPermissionRequestCanceled(PermissionRequest r){if(pendingWebPermission==r)pendingWebPermission=null;}
+            @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(fileCallback!=null)fileCallback.onReceiveValue(null);fileCallback=cb;try{startActivityForResult(p.createIntent(),FILE_CHOOSER);}catch(Exception e){fileCallback=null;cb.onReceiveValue(null);}return true;}
         });
-        if (state == null) webView.loadUrl("file:///android_asset/index.html");
-        else webView.restoreState(state);
+        if(state==null)webView.loadUrl("file:///android_asset/index.html");else webView.restoreState(state);
     }
-
-    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == WEB_PERMISSION && pendingWebPermission != null) {
-            boolean granted = true;
-            for (int result : results) if (result != PackageManager.PERMISSION_GRANTED) granted = false;
-            if (granted) pendingWebPermission.grant(pendingWebPermission.getResources());
-            else pendingWebPermission.deny();
-            pendingWebPermission = null;
-        }
+    private class NativeBridge {
+        @JavascriptInterface public void startScreenCapture(){runOnUiThread(()->{MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);startActivityForResult(m.createScreenCaptureIntent(),SCREEN_PERMISSION);});}
+        @JavascriptInterface public void stopScreenCapture(){runOnUiThread(()->stopService(new Intent(MainActivity.this,ScreenCaptureService.class).setAction(ScreenCaptureService.ACTION_STOP)));}
+        @JavascriptInterface public void speak(String text){runOnUiThread(()->{if(tts!=null){tts.stop();tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"gaple-tts");}});}
+        @JavascriptInterface public void startVoice(){runOnUiThread(()->beginVoice());}
+        @JavascriptInterface public void stopVoice(){runOnUiThread(()->{listening=false;if(recognizer!=null)recognizer.stopListening();});}
     }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER && fileCallback != null) {
-            Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
-            fileCallback.onReceiveValue(result);
-            fileCallback = null;
-        }
+    private void beginVoice(){
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},VOICE_PERMISSION);return;}
+        if(!SpeechRecognizer.isRecognitionAvailable(this)){js("window.onNativeVoiceError && window.onNativeVoiceError('Pengenalan suara tidak tersedia di perangkat ini.')");return;}
+        if(recognizer!=null)recognizer.destroy();recognizer=SpeechRecognizer.createSpeechRecognizer(this);
+        recognizer.setRecognitionListener(new RecognitionListener(){
+            public void onReadyForSpeech(Bundle b){listening=true;js("window.onNativeVoiceState && window.onNativeVoiceState(true)");}
+            public void onBeginningOfSpeech(){} public void onRmsChanged(float r){} public void onBufferReceived(byte[] b){}
+            public void onEndOfSpeech(){if(listening)restartVoice();}
+            public void onError(int e){if(listening&&e!=SpeechRecognizer.ERROR_CLIENT){restartVoice();}else js("window.onNativeVoiceState && window.onNativeVoiceState(false)");}
+            public void onResults(Bundle b){deliver(b);if(listening)restartVoice();}
+            public void onPartialResults(Bundle b){deliver(b);}
+            public void onEvent(int e,Bundle b){}
+        });restartVoice();
     }
-
-    @Override protected void onSaveInstanceState(Bundle outState) { webView.saveState(outState); super.onSaveInstanceState(outState); }
-    @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+    private void restartVoice(){if(!listening&&recognizer==null)return;try{Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"id-ID");i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);recognizer.startListening(i);}catch(Exception e){js("window.onNativeVoiceError && window.onNativeVoiceError('Gagal memulai mikrofon.')");}}
+    private void deliver(Bundle b){if(b==null)return;ArrayList<String> x=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);if(x!=null&&!x.isEmpty()){String q=x.get(0).replace("\\","\\\\").replace("'","\\'").replace("\n"," ");js("window.onNativeVoiceText && window.onNativeVoiceText('"+q+"')");}}
+    private void js(String s){if(webView!=null)webView.evaluateJavascript(s,null);}
+    @Override public void onRequestPermissionsResult(int code,String[] p,int[] r){super.onRequestPermissionsResult(code,p,r);
+        if(code==WEB_PERMISSION&&pendingWebPermission!=null){boolean ok=true;for(int x:r)if(x!=PackageManager.PERMISSION_GRANTED)ok=false;if(ok)pendingWebPermission.grant(pendingWebPermission.getResources());else pendingWebPermission.deny();pendingWebPermission=null;}
+        if(code==VOICE_PERMISSION&&r.length>0&&r[0]==PackageManager.PERMISSION_GRANTED)beginVoice();else if(code==VOICE_PERMISSION)js("window.onNativeVoiceError && window.onNativeVoiceError('Izin mikrofon ditolak.')");
     }
-    @Override protected void onDestroy() {
-        if (fileCallback != null) fileCallback.onReceiveValue(null);
-        if (webView != null) { webView.destroy(); webView = null; }
-        super.onDestroy();
+    @Override protected void onActivityResult(int code,int result,Intent data){super.onActivityResult(code,result,data);
+        if(code==FILE_CHOOSER&&fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}
+        if(code==SCREEN_PERMISSION){if(result==RESULT_OK&&data!=null){Intent s=new Intent(this,ScreenCaptureService.class).setAction(ScreenCaptureService.ACTION_START).putExtra(ScreenCaptureService.EXTRA_RESULT,result).putExtra(ScreenCaptureService.EXTRA_DATA,data);if(Build.VERSION.SDK_INT>=26)startForegroundService(s);else startService(s);}else js("window.onNativeScreenError && window.onNativeScreenError('Izin berbagi layar dibatalkan.')");}
     }
+    @Override protected void onSaveInstanceState(Bundle out){webView.saveState(out);super.onSaveInstanceState(out);}
+    @Override public void onBackPressed(){if(webView!=null&&webView.canGoBack())webView.goBack();else super.onBackPressed();}
+    @Override protected void onDestroy(){instance=null;if(recognizer!=null)recognizer.destroy();if(tts!=null){tts.stop();tts.shutdown();}if(fileCallback!=null)fileCallback.onReceiveValue(null);if(webView!=null){webView.destroy();webView=null;}super.onDestroy();}
 }
