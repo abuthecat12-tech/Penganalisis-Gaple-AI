@@ -69,6 +69,6 @@ public class ScreenCaptureService extends Service {
         }catch(Exception ignored){}finally{if(image!=null)image.close();}
     }
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel("gaple_capture","Berbagi layar Gaple",NotificationManager.IMPORTANCE_LOW);getSystemService(NotificationManager.class).createNotificationChannel(c);}}
-    @Override public void onDestroy(){MainActivity.notifyScreenState(false);if(display!=null)display.release();if(reader!=null)reader.close();if(projection!=null)projection.stop();stopForeground(true);super.onDestroy();}
+    @Override public void onDestroy(){MainActivity.notifyScreenState(false);if(display!=null)display.release();if(reader!=null)reader.close();if(projection!=null)projection.stop();stopService(new Intent(this,AssistantOverlayService.class));stopForeground(true);super.onDestroy();}
     @Override public android.os.IBinder onBind(Intent i){return null;}
 }
