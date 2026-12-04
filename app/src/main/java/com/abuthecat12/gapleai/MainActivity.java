@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private SpeechRecognizer recognizer;
     private TextToSpeech tts;
     private boolean listening=false;
+    private boolean screenCaptureRequested=false;
 
     public static void sendScreenFrame(String base64){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenFrame && window.onNativeScreenFrame('"+base64+"')",null);});}
     public static void notifyScreenState(boolean active){MainActivity a=instance;if(a!=null)a.runOnUiThread(()->{if(a.webView!=null)a.webView.evaluateJavascript("window.onNativeScreenState && window.onNativeScreenState("+active+")",null);});}
@@ -97,8 +98,9 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent data){super.onActivityResult(code,result,data);
         if(code==FILE_CHOOSER&&fileCallback!=null){fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));fileCallback=null;}
-        if(code==SCREEN_PERMISSION){if(result==RESULT_OK&&data!=null){Intent s=new Intent(this,ScreenCaptureService.class).setAction(ScreenCaptureService.ACTION_START).putExtra(ScreenCaptureService.EXTRA_RESULT,result).putExtra(ScreenCaptureService.EXTRA_DATA,data);if(Build.VERSION.SDK_INT>=26)startForegroundService(s);else startService(s);}else js("window.onNativeScreenError && window.onNativeScreenError('Izin berbagi layar dibatalkan.')");}
+        if(code==SCREEN_PERMISSION){if(result==RESULT_OK&&data!=null){screenCaptureRequested=true;Intent s=new Intent(this,ScreenCaptureService.class).setAction(ScreenCaptureService.ACTION_START).putExtra(ScreenCaptureService.EXTRA_RESULT,result).putExtra(ScreenCaptureService.EXTRA_DATA,data);if(Build.VERSION.SDK_INT>=26)startForegroundService(s);else startService(s);if(Build.VERSION.SDK_INT>=23&&!android.provider.Settings.canDrawOverlays(this)){Intent overlay=new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));startActivity(overlay);}else startService(new Intent(this,AssistantOverlayService.class));}else js("window.onNativeScreenError && window.onNativeScreenError('Izin berbagi layar dibatalkan.')");}
     }
+    @Override protected void onResume(){super.onResume();if(screenCaptureRequested&&Build.VERSION.SDK_INT>=23&&android.provider.Settings.canDrawOverlays(this))startService(new Intent(this,AssistantOverlayService.class));}
     @Override protected void onSaveInstanceState(Bundle out){webView.saveState(out);super.onSaveInstanceState(out);}
     @Override public void onBackPressed(){if(webView!=null&&webView.canGoBack())webView.goBack();else super.onBackPressed();}
     @Override protected void onDestroy(){instance=null;if(recognizer!=null)recognizer.destroy();if(tts!=null){tts.stop();tts.shutdown();}if(fileCallback!=null)fileCallback.onReceiveValue(null);if(webView!=null){webView.destroy();webView=null;}super.onDestroy();}
