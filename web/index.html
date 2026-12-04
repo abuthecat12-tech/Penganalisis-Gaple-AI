@@ -218,7 +218,7 @@ let busy=false;
 let REC=null;
 const NUMW={nol:0,kosong:0,blank:0,kosongan:0,satu:1,se:1,dua:2,tiga:3,empat:4,pat:4,lima:5,enam:6,nam:6,zero:0,one:1,two:2,three:3,four:4,five:5,six:6};
 const esc=x=>String(x??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
-function say(txt){try{if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='id-ID';u.rate=1.12;speechSynthesis.speak(u)}catch(e){}}
+function say(txt){try{if(window.AndroidBridge){AndroidBridge.speak(String(txt));return}if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='id-ID';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
 function voiceSuggestion(auto=false){const D=derive(),p=currentActor(D);if(p!==0)return `Sekarang giliran ${NAMES[p]}. Sebut pemain yang sedang giliran dan kartu yang dipasang.`;const ck=JSON.stringify([S.hand,S.log,S.np,S.team]);if(ck!==CK){CK=ck;CS=sim(D,SIM_N);CM={}}const mv=CM[0]||(CM[0]=moves(D,CS));if(!mv.length)return 'Tidak ada kartu yang cocok. Kamu harus pass.';const m=mv[0],msg=`Saran ${T[m.t][0]} ${T[m.t][1]}, pasang di ${m.s==='L'?'kiri':'kanan'}. Perkiraan menang ${pct(m.wr)} persen, galat simulasi sekitar plus minus ${pct(m.ci)} persen. Ini perkiraan, bukan jaminan.`;if(auto){S.log.push({p:0,t:m.t,s:m.s});actor=null;sel=null;save();say(`Pasang ${T[m.t][0]} ${T[m.t][1]}, ${m.s==='L'?'kiri':'kanan'}. Perkiraan menang ${pct(m.wr)} persen. Ini bukan jaminan.`);return `Otomatis dicatat: ${T[m.t].join('|')} di ${m.s==='L'?'kiri':'kanan'} · perkiraan ${pct(m.wr)}% ±${pct(m.ci)}%.`}say(msg);return msg;}
 function parseTiles(txt,firsts){
  const tk=txt.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ');const seq=[];
@@ -319,7 +319,7 @@ function render(){
  const D=derive();document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===tab));
  document.getElementById('rs').textContent=arm?'Yakin? Ketuk lagi':'Ulang';
  document.getElementById('app').innerHTML=[tabHand,tabBoard,tabLink][tab](D);
- const slot=document.getElementById('camslot');if(slot&&SH){slot.appendChild(SH.v);SH.v.play().catch(()=>{})}}
+ const slot=document.getElementById('camslot');if(slot&&SH&&SH.v){slot.appendChild(SH.v);SH.v.play().catch(()=>{})}else if(slot&&SH&&SH.native){slot.innerHTML='<div class=\"ok\">Tangkap layar Android aktif. Buka permainan gaple; AI akan memeriksa layar berkala.</div>'}}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.i;
  if(a!=='reset')arm=false;
@@ -373,18 +373,42 @@ async function startShare(){
   SH={st,v,mode:'camera'};SHMODE='camera';st.getVideoTracks()[0].onended=()=>{stopShare();render()};SHT=setInterval(()=>{if(AUTO)readFrame()},8000);LS='Kamera aktif. Arahkan ke meja dan pastikan kartu terlihat jelas.';setTimeout(readFrame,1200)}
  catch(e){LS=e&&e.name==='NotAllowedError'?'Izin kamera ditolak atau diblokir di sini.':e&&e.name==='NotFoundError'?'Kamera tidak ditemukan.':'Kamera gagal dibuka.'}}
 async function startScreenShare(){
+ if(window.AndroidBridge){
+  try{LS='Meminta izin tangkap layar Android…';SH={mode:'screen',native:true};SHMODE='screen';render();AndroidBridge.startScreenCapture();LS='Pilih layar atau aplikasi permainan pada dialog Android.'}
+  catch(e){SH=null;LS='Tidak dapat memulai tangkap layar Android.'}
+  return
+ }
  try{
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){LS='Berbagi layar tidak didukung di browser ini. Di Android, gunakan Chrome terbaru atau aplikasi Android native dengan izin tangkap layar.';return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){LS='Berbagi layar tidak didukung. Gunakan APK Android terbaru untuk tangkap layar lintas aplikasi.';return}
   if(SH)stopShare(true);
   const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:5,max:10}},audio:false});
-  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.srcObject=st;await v.play();
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=st;await v.play();
   v.style.cssText='width:100%;border-radius:10px;background:#000;display:block';
   SH={st,v,mode:'screen'};SHMODE='screen';st.getVideoTracks()[0].onended=()=>{stopShare();render()};
-  SHT=setInterval(()=>{if(AUTO)readFrame()},10000);LS='Berbagi layar aktif. Buka game yang ingin dianalisis dan pastikan layar game terlihat. Analisis gambar dikirim ke AI online.';
+  SHT=setInterval(()=>{if(AUTO)readFrame()},10000);LS='Berbagi layar aktif. Analisis memerlukan server AI lokal.';
   setTimeout(readFrame,1500);
- }catch(e){LS=e&&e.name==='NotAllowedError'?'Izin berbagi layar dibatalkan. Tekan tombol lagi dan pilih layar/aplikasi.':e&&e.name==='NotSupportedError'?'Browser tidak mendukung tangkap layar pada perangkat ini.':'Gagal memulai berbagi layar: '+(e&&e.message||'coba lagi')}}
-function stopShare(quiet){clearInterval(SHT);if(SH){SH.st.getTracks().forEach(t=>t.stop());SH.v.remove();SH=null}if(!quiet)LS='Tangkapan layar/kamera dihentikan.'}
-async function readFrame(){if(!SH||SHB||!SH.v.videoWidth)return;SHB=true;
+ }catch(e){SH=null;LS='Izin berbagi layar dibatalkan atau tidak didukung.'}
+}
+function stopShare(quiet){clearInterval(SHT);if(SH&&SH.native&&window.AndroidBridge)AndroidBridge.stopScreenCapture();if(SH&&SH.st)SH.st.getTracks().forEach(t=>t.stop());if(SH&&SH.v)SH.v.remove();SH=null;if(!quiet)LS='Tangkapan layar/kamera dihentikan.'}
+window.onNativeScreenState=active=>{if(active){SH={mode:'screen',native:true};SHMODE='screen';LS='Berbagi layar Android aktif. Buka permainan gaple.'}else if(SH&&SH.native){SH=null;LS='Berbagi layar dihentikan.'}if(tab===2)render()};
+window.onNativeScreenError=msg=>{SH=null;LS=String(msg||'Gagal memulai tangkap layar.');if(tab===2)render()};
+window.onNativeScreenFrame=base64=>{if(!AUTO||SHB||!window.AndroidBridge)return;SHB=true;AndroidBridge.analyzeFrame(base64)};
+window.onNativeAnalysisResult=raw=>{
+ try{
+  const out=JSON.parse(raw||'{}'),seen=[];
+  for(const t of(out&&out.tiles)||[]){const a=Math.min(+t[0],+t[1]),b=Math.max(+t[0],+t[1]),i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0&&!seen.includes(i))seen.push(i)}
+  let fresh=seen.filter(i=>!derive().played.has(i)),add=[],go=true,guard=0;
+  while(fresh.length&&go&&guard++<14){go=false;for(const i of fresh){const D=derive(),sd=sides(i,D);if(!sd.length||(D.L===null&&fresh.length>1))continue;const p=currentActor(D),own=S.hand.includes(i)?0:(p===0?-1:p);if(own!==p)continue;S.log.push({p,t:i,s:sd[0]});add.push(T[i].join('|'));fresh=fresh.filter(x=>x!==i);go=true;break}}
+  actor=null;if(add.length){save();LS='Terbaca di layar: '+add.join(', ')+'. Periksa catatan papan untuk memastikan urutannya.';const D=derive();if(currentActor(D)===0)LS+=' '+voiceSuggestion(false)}
+  else LS=fresh.length?'Ada kartu yang terlihat tetapi urutan/pemainnya belum pasti. Periksa papan manual.':'Belum ada langkah baru yang bisa dipastikan.';
+ }catch(e){LS='Hasil AI tidak dapat dibaca. Coba ulangi.'}
+ SHB=false;if(tab===2)render()
+};
+window.onNativeAnalysisError=msg=>{SHB=false;LS='Analisis gagal: '+String(msg||'Pastikan server AI lokal berjalan di port 8081.');if(tab===2)render()};
+window.onNativeVoiceText=txt=>{const result=boardVoice(String(txt||''));SCAN='Terdengar: “'+esc(txt)+'”. '+esc(result);if(tab===1)render();else render()};
+window.onNativeVoiceState=active=>{if(!active&&REC&&REC.native){REC=null;if(tab===0||tab===1)SCAN=SCAN||'Mikrofon berhenti.';render()}};
+window.onNativeVoiceError=msg=>{REC=null;SCAN=String(msg||'Mode suara gagal.');render()};
+async function readFrame(){if(!SH||SHB||!SH.v||!SH.v.videoWidth)return;SHB=true;
  try{const sample=await claude.use('sample');if(!sample){LS='Analisis Claude tidak tersedia di tampilan ini.';SHB=false;if(tab===2)render();return}
   const v=SH.v,k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),out=await sample.json(PROMPT2,{images:[blob],modelTier:'quick',cache:false});
@@ -421,7 +445,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='screenshare'){LS='Meminta izin berbagi layar…';render();await startScreenShare()}
  else if(a==='simlevel'){SIM_N=[700,1000,1600].includes(+b.dataset.i)?+b.dataset.i:1000;CK='';CS=null;CM={};LS=`Kualitas simulasi lokal diatur ke ${SIM_N.toLocaleString('id-ID')} pembagian.`}
  else if(a==='flip'){FACE=FACE==='environment'?'user':'environment';LS='Mengganti kamera…';render();await startShare()}
- else if(a==='unshare')stopShare();
+ else if(a==='unshare'){stopShare();}
  else if(a==='readnow'){LS=SH&&SH.mode==='screen'?'Membaca layar…':'Membaca meja…';render();await readFrame()}
  else if(a==='auto')AUTO=!AUTO;
  else return;
