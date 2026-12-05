@@ -385,9 +385,11 @@ async function startScreenShare(){
  }catch(e){LS=e&&e.name==='NotAllowedError'?'Izin berbagi layar dibatalkan. Tekan tombol lagi dan pilih layar/aplikasi.':e&&e.name==='NotSupportedError'?'Browser tidak mendukung tangkap layar pada perangkat ini.':'Gagal memulai berbagi layar: '+(e&&e.message||'coba lagi')}}
 function stopShare(quiet){clearInterval(SHT);if(SH){SH.st.getTracks().forEach(t=>t.stop());SH.v.remove();SH=null}if(!quiet)LS='Tangkapan layar/kamera dihentikan.'}
 async function readFrame(){if(!SH||SHB||!SH.v.videoWidth)return;SHB=true;
- try{const sample=await claude.use('sample');if(!sample){LS='Analisis Claude tidak tersedia di tampilan ini.';SHB=false;if(tab===2)render();return}
-  const v=SH.v,k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),out=await sample.json(PROMPT2,{images:[blob],modelTier:'quick',cache:false});
+ try{const v=SH.v,k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const image=c.toDataURL('image/jpeg',.82);
+  const response=await fetch('/api/public/screen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image})});
+  const out=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(out.error||'Analisis layar gagal.');
   const seen=[];for(const t of(out&&out.tiles)||[]){const a=Math.min(+t[0],+t[1]),b=Math.max(+t[0],+t[1]),i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0&&!seen.includes(i))seen.push(i)}
   let fresh=seen.filter(i=>!derive().played.has(i)),add=[],go=true,skip=0;
   while(fresh.length&&go){go=false;for(const i of fresh){const D=derive(),sd=sides(i,D);if(!sd.length||(D.L===null&&fresh.length>1))continue;
