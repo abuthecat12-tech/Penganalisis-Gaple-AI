@@ -76,8 +76,7 @@ async function assistant(request, env) {
     content: String(item.content || "").slice(0, 1000)
   })) : [];
   const answer = await callAI(env, [
-    { role: "system", content: SYSTEM },
-    { role: "system", content: "KONTEKS PERMAINAN SAAT INI: " + context },
+    { role: "system", content: SYSTEM + "\n\nKONTEKS PERMAINAN SAAT INI: " + context },
     ...history,
     { role: "user", content: message }
   ], { temperature: 0.35, max_tokens: 450 });
