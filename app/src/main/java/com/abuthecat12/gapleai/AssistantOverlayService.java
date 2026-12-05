@@ -62,7 +62,7 @@ public class AssistantOverlayService extends Service {
  private void sendMessage(){
   if(input==null)return;String msg=input.getText().toString().trim();if(msg.isEmpty())return;input.setText("");addMessage(msg,true);addMessage("Sedang berpikir…",false);
   new Thread(()->{HttpURLConnection c=null;String answer;try{
-   URL u=new URL("http://127.0.0.1:8081/api/public/assistant");c=(HttpURLConnection)u.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(10000);c.setReadTimeout(60000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
+   URL u=new URL(ApiConfig.ASSISTANT_URL);c=(HttpURLConnection)u.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(10000);c.setReadTimeout(60000);c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
    JSONObject body=new JSONObject().put("message",msg).put("context",new JSONObject(MainActivity.getAssistantContext()));
    try(OutputStream os=c.getOutputStream()){os.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
    int status=c.getResponseCode();java.io.InputStream is=status>=200&&status<300?c.getInputStream():c.getErrorStream();StringBuilder out=new StringBuilder();try(BufferedReader r=new BufferedReader(new InputStreamReader(is,java.nio.charset.StandardCharsets.UTF_8))){String line;while((line=r.readLine())!=null)out.append(line);}
