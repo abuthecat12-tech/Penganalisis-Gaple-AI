@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
             new Thread(()->{
                 HttpURLConnection conn=null;
                 try{
-                    URL url=new URL("http://127.0.0.1:8081/api/public/screen");
+                    URL url=new URL(ApiConfig.SCREEN_URL);
                     conn=(HttpURLConnection)url.openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(12000);conn.setReadTimeout(60000);conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");
                     String body=new JSONObject().put("image","data:image/jpeg;base64,"+base64).toString();
                     try(OutputStream os=conn.getOutputStream()){os.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
