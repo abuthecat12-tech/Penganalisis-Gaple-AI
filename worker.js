@@ -28,24 +28,15 @@ function parseJsonContent(content) {
 }
 
 async function callAI(env, messages, options = {}) {
-  const base = String(env.FREELLMAPI_BASE_URL || "").replace(/\/$/, "");
-  const key = env.FREELLMAPI_API_KEY;
-  if (!base || !key) throw new Error("Server AI belum dikonfigurasi. FREELLMAPI_BASE_URL dan FREELLMAPI_API_KEY perlu diisi pada Cloudflare Worker Settings > Variables.");
-  const response = await fetch(base + "/v1/chat/completions", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "auto",
-      temperature: options.temperature ?? 0.2,
-      max_tokens: options.max_tokens ?? 700,
-      messages
-    })
+  if (!env.AI) throw new Error("Workers AI belum terhubung. Periksa binding AI pada konfigurasi Cloudflare Worker.");
+  const data = await env.AI.run("@cf/qwen/qwen3.8-27b", {
+    messages,
+    temperature: options.temperature ?? 0.2,
+    max_completion_tokens: options.max_tokens ?? 700,
+    reasoning_effort: "low"
   });
-  const raw = await response.text();
-  if (!response.ok) throw new Error("Layanan AI membalas HTTP " + response.status + ": " + raw.slice(0, 300));
-  const data = JSON.parse(raw);
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("Layanan AI tidak memberikan jawaban.");
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error("Workers AI tidak memberikan jawaban. Periksa kuota atau ketersediaan model.");
   return content;
 }
 
@@ -101,7 +92,7 @@ export default {
       return json({
         ok: true,
         service: "penganalisis-gaple-ai",
-        aiConfigured: Boolean(env.FREELLMAPI_BASE_URL && env.FREELLMAPI_API_KEY)
+        aiConfigured: Boolean(env.AI), aiProvider: "Cloudflare Workers AI"
       });
     }
     try {
