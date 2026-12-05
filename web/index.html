@@ -405,17 +405,22 @@ window.onNativeAnalysisResult=raw=>{
  try{
   const out=JSON.parse(raw||'{}'),seen=[];
   for(const t of(out&&out.tiles)||[]){const a=Math.min(+t[0],+t[1]),b=Math.max(+t[0],+t[1]),i=T.findIndex(x=>x[0]===a&&x[1]===b);if(i>=0&&!seen.includes(i))seen.push(i)}
+  SCREEN_BOARD=(out&&out.tiles||[]).filter(t=>Array.isArray(t)&&t.length>=2).map(t=>[+t[0],+t[1]]).filter(t=>t.every(n=>Number.isInteger(n)&&n>=0&&n<=6));
+  SCREEN_NOTE=String(out.note||'').slice(0,220);
+  const sig=JSON.stringify(SCREEN_BOARD),changed=sig!==LAST_SCREEN_SIG;LAST_SCREEN_SIG=sig;
   const fresh=seen.filter(i=>!derive().played.has(i));
   if(fresh.length===1){
    const D=derive(),sd=sides(fresh[0],D),p=currentActor(D),own=S.hand.includes(fresh[0])?0:(p===0?-1:p);
-   if(sd.length===1&&own===p){S.log.push({p,t:fresh[0],s:sd[0]});actor=null;save();LS='Langkah baru terdeteksi: '+T[fresh[0]].join('|')+'. Giliran '+NAMES[p]+' dicatat. Periksa tab Papan.';if(currentActor(derive())===0)LS+=' '+voiceSuggestion(false)}
-   else LS='Kartu baru terdeteksi, tetapi sisi/pemainnya belum pasti. Catat manual di tab Papan agar urutan tidak keliru.';
-  }else if(fresh.length>1)LS='Terdeteksi '+fresh.length+' kartu yang belum tercatat. AI tidak mencatat otomatis karena urutan giliran belum bisa dipastikan. Periksa tab Papan.';
-  else LS='Belum ada langkah baru yang bisa dipastikan.';if(fresh.length===1&&currentActor(derive())===0)assistantSend('Papan baru saja berubah. Berikan saran langkah terbaik untuk giliran saya dan jelaskan alasannya secara singkat.',false,true);
+   if(sd.length===1&&own===p){S.log.push({p,t:fresh[0],s:sd[0]});actor=null;save();LS='Langkah baru terdeteksi: '+T[fresh[0]].join('|')+'. Giliran '+NAMES[p]+' dicatat.'}
+   else LS='Papan terbaca. Kartu baru terdeteksi, tetapi pemain/sisinya belum pasti; AI tetap menerima susunan papan dari layar.';
+  }else if(fresh.length>1)LS='Papan terbaca: '+fresh.length+' kartu baru terlihat. Susunan layar dikirim ke Asisten Live tanpa mengarang giliran pemain.';
+  else LS=SCREEN_BOARD.length?'Papan terbaca: '+SCREEN_BOARD.length+' kartu.':'Belum ada kartu papan yang terbaca.';
+  assistantContext();
+  if(changed&&SCREEN_BOARD.length&&S.hand.length===7)assistantSend('Baca susunan papan yang baru terdeteksi dari layar. Gunakan kartu tangan saya yang tercatat dan berikan saran langkah terbaik untuk giliran saya. Jangan mengarang giliran atau kartu lawan.',false,true);
  }catch(e){LS='Hasil AI tidak dapat dibaca. Coba ulangi.'}
  assistantContext();SHB=false;if(tab===2)render()
 };
-window.onNativeAnalysisError=msg=>{SHB=false;LS='Analisis gagal: '+String(msg||'Pastikan server AI lokal berjalan di port 8081.');if(tab===2)render()};
+window.onNativeAnalysisError=msg=>{SHB=false;LS='Analisis layar gagal: '+String(msg||'Periksa koneksi internet dan layanan AI.');if(tab===2)render()};
 window.onNativeVoiceText=txt=>{assistantSend(String(txt||''),true,false)};
 window.onNativeVoiceState=active=>{if(!active&&REC&&REC.native){REC=null;if(tab===0||tab===1)SCAN=SCAN||'Mikrofon berhenti.';render()}};
 window.onNativeVoiceError=msg=>{REC=null;SCAN=String(msg||'Mode suara gagal.');render()};
@@ -468,7 +473,8 @@ render();
 
 <div id="assistantPanel" aria-live="polite"><div id="assistantHead"><span>Asisten Live Gaple</span><button type="button" id="assistantClose">Tutup</button></div><div id="assistantMessages"><div class="assistantMsg">Halo! Saya siap mendampingi permainanmu. Aktifkan berbagi layar agar saya bisa memahami kondisi papan.</div></div><div id="assistantCompose"><input id="assistantInput" placeholder="Tanya tentang langkah berikutnya…"><button type="button" id="assistantSend">Kirim</button><button type="button" id="assistantTalk">🎙</button></div><small id="assistantStatus">Suara dan analisis AI memerlukan izin serta backend aktif.</small></div><button id="assistantFab" type="button" aria-label="Buka Asisten Live">AI</button><script>
 const assistantHistory=[];
-function assistantContext(){const d=derive(),ctx={players:S.np,team:S.team,hand:(S.hand||[]).map(i=>T[i]),played:(S.log||[]).map(m=>m.pass?{player:NAMES[m.p],pass:true}:{player:NAMES[m.p],tile:T[m.t],side:m.s}),left:d.L,right:d.R,nextPlayer:NAMES[d.turn],screenActive:!!(SH&&SH.mode==='screen'),simulationSamples:SIM_N};if(window.AndroidBridge&&AndroidBridge.setAssistantContext)AndroidBridge.setAssistantContext(JSON.stringify(ctx));return ctx;}
+let SCREEN_BOARD=[],SCREEN_NOTE='',LAST_SCREEN_SIG='';
+function assistantContext(){const d=derive(),ctx={players:S.np,team:S.team,hand:(S.hand||[]).map(i=>T[i]),played:(S.log||[]).map(m=>m.pass?{player:NAMES[m.p],pass:true}:{player:NAMES[m.p],tile:T[m.t],side:m.s}),left:d.L,right:d.R,nextPlayer:NAMES[d.turn],screenActive:!!(SH&&SH.mode==='screen'),screenBoard:SCREEN_BOARD,screenBoardNote:SCREEN_NOTE,screenBoardSource:'hasil pembacaan layar langsung, urutan kiri ke kanan; bukan kartu tangan',simulationSamples:SIM_N};if(window.AndroidBridge&&AndroidBridge.setAssistantContext)AndroidBridge.setAssistantContext(JSON.stringify(ctx));return ctx;}
 function assistantBubble(text,me){const box=document.createElement('div');box.className='assistantMsg'+(me?' me':'');box.textContent=text;document.getElementById('assistantMessages').appendChild(box);document.getElementById('assistantMessages').scrollTop=999999;}
 async function assistantSend(message,voiceReply=false,proactive=false){message=String(message||'').trim();if(!message)return;if(!proactive)assistantBubble(message,true);const status=document.getElementById('assistantStatus');status.textContent='Asisten sedang berpikir…';assistantHistory.push({role:'user',content:message});try{const r=await fetch('https://penganalisis-gaple-ai.abuthecat12.workers.dev/api/public/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,context:assistantContext(),history:assistantHistory.slice(-8,-1)})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Server AI tidak merespons.');const answer=String(data.answer||'Belum ada jawaban.');assistantHistory.push({role:'assistant',content:answer});assistantBubble(answer,false);status.textContent='Asisten siap.';if((voiceReply||proactive)&&window.AndroidBridge)AndroidBridge.speak(answer);}catch(e){status.textContent='Gagal: '+e.message;assistantBubble('Maaf, saya belum bisa menjawab. '+e.message,false);}}
 document.getElementById('assistantFab').addEventListener('click',()=>document.getElementById('assistantPanel').classList.toggle('open'));
