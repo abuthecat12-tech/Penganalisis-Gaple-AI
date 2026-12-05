@@ -1,44 +1,43 @@
 # Penganalisis Gaple AI
 
-Aplikasi Android membungkus aplikasi web asli di `web/index.html`. Perubahan dikerjakan pada branch `android-app-foundation`.
+Aplikasi Android untuk mencatat permainan Gaple, menganalisis kartu/papan, dan memberi saran strategi. Pengembangan Android berada di branch `android-app-foundation`.
 
 ## Build APK otomatis
+
 1. Buka [GitHub Actions](https://github.com/abuthecat12-tech/Penganalisis-Gaple-AI/actions/workflows/android.yml).
 2. Pilih workflow **Build Android APK**.
-3. Setelah run selesai, unduh artifact `Penganalisis-Gaple-AI-debug`.
-4. Ekstrak ZIP dan pasang `app-debug.apk`.
+3. Setelah status build menjadi **Success**, unduh artifact `Penganalisis-Gaple-AI-debug`.
+4. Ekstrak ZIP dan pasang `app-debug.apk` di Android.
 
 ## Fitur Android
-- WebView untuk aplikasi Gaple dan penyimpanan data permainan.
-- Tangkap layar lintas aplikasi memakai Android MediaProjection; Android akan meminta izin setiap sesi.
-- Analisis layar otomatis berkala (sekitar 8 detik) melalui backend AI lokal.
+
+- Antarmuka Gaple dan penyimpanan catatan permainan di perangkat.
+- Tangkap layar lintas aplikasi memakai izin Android MediaProjection.
+- Analisis gambar layar berkala melalui Cloudflare Worker.
+- Panel asisten mengambang di atas aplikasi lain (izin overlay diperlukan).
 - Perintah suara Bahasa Indonesia memakai SpeechRecognizer Android.
-- Hasil rekomendasi dibacakan memakai Text-to-Speech Android.
+- Jawaban dapat dibacakan memakai Text-to-Speech Android.
 - Simulasi strategi lokal tetap berjalan di perangkat.
 
-## Menjalankan backend AI di HP yang sama
-APK mengirim gambar ke `http://127.0.0.1:8081`. Jadi backend ini dan FreeLLMAPI harus berjalan di HP yang sama.
+## Backend online
 
-1. Jalankan FreeLLMAPI pada port `3001`.
-2. Di folder proyek, buat/pertahankan file `.env` lokal (jangan commit file ini) dengan:
-   `FREELLMAPI_API_KEY=KUNCI_API_ANDA`
-   Opsional: `FREELLMAPI_BASE_URL=http://127.0.0.1:3001`
-3. Jalankan backend dari folder proyek:
-   `node server.mjs`
-4. Biarkan Termux berjalan saat menggunakan analisis gambar/layar.
+Aplikasi Android memakai endpoint Worker:
+- Status: https://penganalisis-gaple-ai.abuthecat12.workers.dev/health
+- Analisis layar: `/api/public/screen`
+- Asisten: `/api/public/assistant`
+- Scan kartu tangan: `/api/public/scan`
 
-Kunci API hanya dibaca backend dari file `.env`; kunci tidak ditanam di APK. Jangan kirim atau tempel kunci API ke chat atau GitHub.
+Worker membaca dua variable rahasia yang harus diatur di Cloudflare Dashboard > Workers & Pages > penganalisis-gaple-ai > Settings > Variables and Secrets:
+- `FREELLMAPI_BASE_URL`: URL FreeLLMAPI yang dapat dijangkau dari internet. Jangan isi dengan `localhost` atau `127.0.0.1`.
+- `FREELLMAPI_API_KEY`: API key FreeLLMAPI.
 
-## Batasan dan pemeriksaan
-- Analisis layar memerlukan izin tangkap layar Android dan backend AI aktif.
-- Pengenalan kartu dari gambar dapat keliru, terutama jika kartu kecil, tertutup, miring, atau resolusinya rendah. Selalu periksa hasil di tab Papan sebelum mengandalkannya.
-- Perkiraan menang dari simulasi adalah estimasi berdasarkan catatan permainan, bukan jaminan hasil.
-- Mode suara bergantung pada layanan pengenalan suara yang tersedia di perangkat.
+Jangan commit API key ke GitHub, jangan masukkan ke kode APK, dan jangan kirim API key ke chat. Saat kedua variable belum diatur, Worker tetap dapat menampilkan website dan endpoint `/health`, tetapi fitur AI akan mengembalikan pesan bahwa backend belum dikonfigurasi.
 
+## Catatan
 
-## Asisten Live (pembaruan)
-- Panel percakapan AI di aplikasi: ketuk tombol AI, lalu ketik atau gunakan mikrofon.
-- Ucapan Bahasa Indonesia diteruskan ke endpoint `/api/public/assistant`; jawaban dapat dibacakan dengan Text-to-Speech.
-- Saat langkah baru terdeteksi dengan cukup yakin dan giliran pengguna tiba, asisten dapat memberi saran proaktif.
-- Dengan izin overlay Android, gelembung `AI` dapat tampil di atas aplikasi lain. Ketuk gelembung untuk kembali ke panel asisten.
-- Percakapan dan saran AI memerlukan FreeLLMAPI aktif serta `node server.mjs` di Termux. Gelembung overlay adalah pintasan; tangkap layar tetap memerlukan izin MediaProjection.
+- Build APK yang berhasil hanya memastikan proyek Android berhasil dikompilasi; belum membuktikan analisis AI berjalan.
+- Analisis layar memerlukan izin tangkap layar Android dan koneksi internet.
+- FreeLLMAPI harus memiliki URL publik yang dapat dijangkau Cloudflare Worker. Alamat lokal Termux seperti `http://127.0.0.1:3001` tidak dapat dipakai oleh Worker di cloud.
+- Pembacaan kartu dari gambar dapat keliru. Selalu periksa catatan di tab Papan sebelum mengandalkannya.
+- Peluang dari simulasi adalah estimasi, bukan jaminan kemenangan.
+- Endpoint suara WAV belum diimplementasikan pada Worker; untuk sementara gunakan pengenalan suara bawaan Android/keyboard.
