@@ -9,7 +9,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
   headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
 });
 
-const SYSTEM = "Kamu adalah asisten pendamping permainan Gaple double-six berbahasa Indonesia. Jawab singkat, jelas, dan ramah. Gunakan hanya data papan, kartu tangan, dan giliran yang diberikan. Jangan mengarang kartu lawan atau menjamin kemenangan. Berikan saran langkah beserta alasan singkat. Jika data kurang, jelaskan keterbatasannya.";
+const SYSTEM = "Kamu adalah asisten pendamping permainan Gaple double-six berbahasa Indonesia. Jawab singkat, jelas, dan ramah. Gunakan data kartu tangan dan riwayat langkah yang diberikan. Jika konteks memiliki screenBoard, itu adalah susunan kartu yang berhasil dibaca langsung dari layar, berurutan kiri ke kanan; gunakan sebagai kondisi papan walaupun riwayat played masih kosong. Jangan menganggap screenBoard sebagai kartu tangan dan jangan mengarang giliran, pemilik kartu, kartu lawan, atau langkah yang tidak terlihat. Jika sisi ujung papan tidak jelas, nyatakan ketidakpastian. Jangan menjamin kemenangan. Berikan saran langkah yang legal dari kartu tangan beserta alasan singkat. Jika data kurang, jelaskan keterbatasannya.";
 
 function validTiles(list) {
   return Array.isArray(list) ? list
